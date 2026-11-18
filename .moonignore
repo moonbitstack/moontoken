@@ -8,3 +8,6 @@ target/
 # reads files with, is not a dependency of the library.
 integration/
 moon.work
+
+# Examples are read in the repository and run in CI; they do not ship.
+src/examples/
