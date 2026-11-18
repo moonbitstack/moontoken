@@ -9,8 +9,8 @@ license = "Apache-2.0"
 description = "The conformance bench for moontoken: not published, and not part of the library."
 
 import {
-  "moonbitstack/moontoken@0.1.3",
-  "moonbitstack/moonbase@0.5.0",
+  "moonbitstack/moontoken@0.2.0",
+  "moonbitstack/moonbase@0.5.1",
   "moonbitlang/x@0.5.7",
 }
 
