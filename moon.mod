@@ -1,6 +1,6 @@
 name = "moonbitstack/moontoken"
 
-version = "0.2.1"
+version = "0.2.2"
 
 readme = "README.md"
 
@@ -54,7 +54,7 @@ description = "Tokenizers for MoonBit: byte-level BPE and SentencePiece."
 source = "src"
 
 import {
-  "moonbitstack/moonucd@0.2.1",
-  "moonbitstack/moonjson@0.5.1",
-  "moonbitstack/moonbase@0.5.1",
+  "moonbitstack/moonucd@0.2.2",
+  "moonbitstack/moonjson@0.5.2",
+  "moonbitstack/moonbase@0.5.2",
 }

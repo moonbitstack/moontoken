@@ -83,6 +83,7 @@ fn refused(message : String) -> String {
 /// Text in: the tokens it became, in order, each with its id and its bytes;
 /// the counts a reader wants; and the text the same ids decode back to. The
 /// decode is a second trip through the library, not a copy of the input.
+#export_name("compose")
 pub fn compose(text : String) -> String {
   let tokenizer = specimen_tokenizer() catch {
     e => return refused(describe(e))
@@ -123,6 +124,7 @@ pub fn compose(text : String) -> String {
 ///|
 /// Every entry of the specimen table, which the page draws as a type case:
 /// id and bytes, in id order.
+#export_name("table")
 pub fn table() -> String {
   let ranks = specimen() catch { e => return refused(describe(e)) }
   let entries : Array[Json] = []
@@ -152,6 +154,7 @@ pub fn table() -> String {
 ///|
 /// What the page says about its own engine: how many entries the table has,
 /// how many of them are merges, and whether any byte value is missing.
+#export_name("spec")
 pub fn spec() -> String {
   let ranks = specimen() catch { e => return refused(describe(e)) }
   @json.Json::object(
