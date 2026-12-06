@@ -255,17 +255,6 @@ body::after {
   white-space: nowrap;
 }
 
-.mark::before {
-  content: "";
-  display: inline-block;
-  width: 0.62em;
-  height: 0.62em;
-  margin-right: 0.5em;
-  border: 1px solid currentColor;
-  border-bottom-width: 0.24em;
-  vertical-align: 0.02em;
-}
-
 .mark em {
   font-style: italic;
   font-weight: 500;
@@ -279,12 +268,7 @@ body::after {
   text-transform: uppercase;
 }
 
-[data-theme="night"] .mark::before {
-  border-color: var(--spot);
-  box-shadow: 0 0 12px color-mix(in srgb, var(--spot) 60%, transparent);
-}
-
-.top nav {
+[data-theme="night"] .top nav {
   display: flex;
   gap: 1.35rem;
   margin-left: auto;
