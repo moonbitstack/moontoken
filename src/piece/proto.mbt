@@ -21,21 +21,14 @@ fn Wire::done(self : Wire) -> Bool {
 
 ///|
 fn Wire::varint(self : Wire) -> Int32 raise @refused.Refused {
-  let mut value = 0
-  let mut shift = 0
-  while shift <= 63 {
-    if self.pos >= self.bytes.length() {
+  let (v, used) = @leb128.decode(self.bytes[:], at=self.pos) catch {
+    @leb128.Truncated(_) =>
       raise @refused.Malformed("a varint runs past the end", self.pos)
-    }
-    let b = self.bytes[self.pos].to_int() & 0xFF
-    self.pos = self.pos + 1
-    value = value | ((b & 0x7F) << shift)
-    if b < 0x80 {
-      return value
-    }
-    shift = shift + 7
+    @leb128.Exceeded(..) =>
+      raise @refused.Malformed("a varint is longer than a word", self.pos)
   }
-  raise @refused.Malformed("a varint is longer than a word", self.pos)
+  self.pos = self.pos + used
+  v.to_int()
 }
 
 ///|
@@ -64,11 +57,10 @@ fn Wire::delim(self : Wire) -> Bytes raise @refused.Refused {
 ///|
 fn Wire::float(self : Wire) -> Float raise @refused.Refused {
   let raw = self.take(4)
-  let bits = (raw[0].to_int() & 0xFF) |
-    ((raw[1].to_int() & 0xFF) << 8) |
-    ((raw[2].to_int() & 0xFF) << 16) |
-    ((raw[3].to_int() & 0xFF) << 24)
-  Float::reinterpret_from_int(bits)
+  match @fixed.read_f32(raw[:], order=@fixed.Order::Little) {
+    Some(v) => v
+    None => raise @refused.Malformed("a float is truncated", self.pos)
+  }
 }
 
 ///|

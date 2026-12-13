@@ -2,6 +2,8 @@ import {
   "moonbitstack/moontoken/refused",
   "moonbitstack/moontoken/split",
   "moonbitstack/moontoken/normalizer",
+  "moonbitstack/moonvar/leb128",
+  "moonbitstack/moonvar/fixed",
   "moonbitlang/core/encoding/utf8",
 }
 
