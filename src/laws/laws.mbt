@@ -2,13 +2,13 @@
 /// Advances a WordPiece span start safely within `[0, len]`.
 pub fn advance_span(
   start : Int32,
-  end : Int32,
+  stop : Int32,
   len : Int32,
 ) -> Int32 where {
-  proof_require: start >= 0 && start < end && end <= len,
+  proof_require: start >= 0 && start < stop && stop <= len,
   proof_ensure: next => next > start && next <= len,
 } {
-  end
+  stop
 }
 
 ///|
