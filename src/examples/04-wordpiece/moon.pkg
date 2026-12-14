@@ -1,0 +1,6 @@
+import {
+  "moonbitstack/moontoken",
+  "moonbitstack/moontoken/split",
+}
+
+pkgtype(kind: "executable")

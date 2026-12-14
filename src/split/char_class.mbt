@@ -43,6 +43,22 @@ fn is_space(c : Char) -> Bool {
 }
 
 ///|
+/// BERT punctuation: ASCII non-alphanumeric printable or Unicode `P*` category.
+fn is_bert_punct(c : Char) -> Bool {
+  let n = c.to_int()
+  if n < 0x80 {
+    return (n >= 33 && n <= 47) ||
+      (n >= 58 && n <= 64) ||
+      (n >= 91 && n <= 96) ||
+      (n >= 123 && n <= 126)
+  }
+  match @ucd.category(c) {
+    Pc | Pd | Ps | Pe | Pi | Pf | Po => true
+    _ => false
+  }
+}
+
+///|
 /// `[\p{Lu}\p{Lt}\p{Lm}\p{Lo}\p{M}]`, the leading class of the case-aware
 /// rules.
 fn is_upper_class(c : Char) -> Bool {

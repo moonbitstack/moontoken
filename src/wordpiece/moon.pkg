@@ -1,0 +1,6 @@
+import {
+  "moonbitlang/core/encoding/utf8",
+  "moonbitstack/moontoken/normalizer",
+  "moonbitstack/moontoken/refused",
+  "moonbitstack/moontoken/split",
+}

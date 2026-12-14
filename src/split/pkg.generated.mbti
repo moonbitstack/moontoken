@@ -23,6 +23,7 @@ pub(all) enum Split {
   Whitespace
   Metaspace
   Digits(Digits)
+  Bert
   Sequence(Array[Split])
 }
 pub fn Split::pieces(Self, StringView) -> Array[StringView]

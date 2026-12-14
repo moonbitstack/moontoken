@@ -34,6 +34,9 @@ pub(all) enum Split {
   /// Digits on their own, either one by one or as runs.
   Digits(Digits)
   ///
+  /// BERT pre-tokenizer: drops whitespace and isolates punctuation as single pieces.
+  Bert
+  ///
   /// The rules applied one after another.
   Sequence(Array[Split])
 }
@@ -440,6 +443,25 @@ fn split_into(rule : Split, text : StringView, out : Array[StringView]) -> Unit 
         }
         out.push(text.exact_view(start=i, end=e))
         i = e
+      }
+    }
+    Bert => {
+      let mut i = 0
+      while i < len {
+        let c = char_at(text, i)
+        if is_space(c) {
+          i = step(text, i)
+        } else if is_bert_punct(c) {
+          let e = step(text, i)
+          out.push(text.exact_view(start=i, end=e))
+          i = e
+        } else {
+          let e = run_end(text, i, len, fn(ch) {
+            !is_space(ch) && !is_bert_punct(ch)
+          })
+          out.push(text.exact_view(start=i, end=e))
+          i = e
+        }
       }
     }
     Sequence(rules) => {

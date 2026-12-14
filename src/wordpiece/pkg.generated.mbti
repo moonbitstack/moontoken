@@ -1,0 +1,35 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "moonbitstack/moontoken/wordpiece"
+
+import {
+  "moonbitstack/moontoken/normalizer",
+  "moonbitstack/moontoken/refused",
+  "moonbitstack/moontoken/split",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct WordPiece {
+  vocab : Map[String, Int32]
+  id_to_token : Array[String]
+  unk_token : String
+  unk_id : Int32
+  continuing_subword_prefix : String
+  max_input_chars_per_word : Int32
+  split : @split.Split
+  normalizer : @normalizer.Normalizer
+}
+pub fn WordPiece::decode(Self, ArrayView[Int32]) -> String raise @refused.Refused
+pub fn WordPiece::decode_bytes(Self, ArrayView[Int32]) -> Bytes raise @refused.Refused
+pub fn WordPiece::encode(Self, StringView) -> Array[Int32] raise @refused.Refused
+pub fn WordPiece::encode_word(Self, StringView) -> Array[Int32]
+pub fn WordPiece::length(Self) -> Int32
+pub fn WordPiece::new(vocab~ : Map[String, Int32], unk_token? : String, continuing_subword_prefix? : String, max_input_chars_per_word? : Int32, split? : @split.Split, normalizer? : @normalizer.Normalizer) -> Self raise @refused.Refused
+pub fn WordPiece::token_bytes(Self, Int32) -> Bytes?
+
+// Type aliases
+
+// Traits

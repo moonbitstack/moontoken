@@ -245,8 +245,20 @@ def prepare_json():
         ),
     )
 
+    wordpiece = Tokenizer(models.WordPiece(unk_token="[UNK]"))
+    wordpiece.pre_tokenizer = pre_tokenizers.BertPreTokenizer()
+    wordpiece.decoder = decoders.WordPiece()
+    wordpiece.train(
+        [corpus],
+        trainers.WordPieceTrainer(
+            vocab_size=400,
+            special_tokens=["[UNK]", "[PAD]"],
+            show_progress=False,
+        ),
+    )
+
     written = {}
-    for name, tokenizer in [("bpe", bpe), ("unigram", unigram)]:
+    for name, tokenizer in [("bpe", bpe), ("unigram", unigram), ("wordpiece", wordpiece)]:
         path = os.path.join(WORK, f"{name}.json")
         tokenizer.save(path)
         written[name] = path
@@ -353,7 +365,7 @@ def main():
         from tokenizers import Tokenizer
 
         paths = prepare_json() if args.prepare else {
-            name: os.path.join(WORK, f"{name}.json") for name in ["bpe", "unigram"]
+            name: os.path.join(WORK, f"{name}.json") for name in ["bpe", "unigram", "wordpiece"]
         }
         for name, path in paths.items():
             tok = Tokenizer.from_file(path)

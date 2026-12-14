@@ -127,7 +127,7 @@ test "a file this reader cannot read is refused by name" {
     ("{\"model\": {}}", "a model with no type"),
     ("{\"model\": {\"type\": \"BPE\"}}", "a model with no vocabulary"),
     (
-      "{\"model\": {\"type\": \"WordPiece\", \"vocab\": {}}}", "the model WordPiece",
+      "{\"model\": {\"type\": \"UnknownModel\", \"vocab\": {}}}", "the model UnknownModel",
     ),
     (
       "{\"model\": {\"type\": \"BPE\", \"vocab\": {}}, \"pre_tokenizer\": {\"type\": \"Split\"}}",

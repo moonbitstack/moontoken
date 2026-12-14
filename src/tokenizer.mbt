@@ -130,6 +130,31 @@ impl Model for @piece.PieceBpe with fn length(self) {
 }
 
 ///|
+impl Model for @wordpiece.WordPiece with fn encode(self, text) {
+  @wordpiece.WordPiece::encode(self, text)
+}
+
+///|
+impl Model for @wordpiece.WordPiece with fn decode_bytes(self, ids) {
+  @wordpiece.WordPiece::decode_bytes(self, ids)
+}
+
+///|
+impl Model for @wordpiece.WordPiece with fn decode(self, ids) {
+  @wordpiece.WordPiece::decode(self, ids)
+}
+
+///|
+impl Model for @wordpiece.WordPiece with fn token_bytes(self, id) {
+  @wordpiece.WordPiece::token_bytes(self, id)
+}
+
+///|
+impl Model for @wordpiece.WordPiece with fn length(self) {
+  @wordpiece.WordPiece::length(self)
+}
+
+///|
 /// A tokenizer: a model, the tokens it reserves, and what may happen to them.
 ///
 /// Text goes in and tokens come out, and the tokens come back as the same
@@ -188,6 +213,29 @@ pub fn Tokenizer::piece_bpe(
   policy~ : @special.Policy = Refuse,
 ) -> Tokenizer {
   let model = @piece.PieceBpe::new(pieces~, normalizer~, user_defined~)
+  Tokenizer::new(model~, specials~, policy~)
+}
+
+///|
+/// A tokenizer over a WordPiece vocabulary (BERT-style greedy longest match).
+pub fn Tokenizer::wordpiece(
+  vocab~ : Map[String, Int32],
+  unk_token~ : String = "[UNK]",
+  continuing_subword_prefix~ : String = "##",
+  max_input_chars_per_word~ : Int32 = 100,
+  split~ : @split.Split = @split.Bert,
+  normalizer~ : @normalizer.Normalizer = @normalizer.Normalizer::identity(),
+  specials~ : @special.Table = @special.Table::empty(),
+  policy~ : @special.Policy = Refuse,
+) -> Tokenizer raise Refused {
+  let model = @wordpiece.WordPiece::new(
+    vocab~,
+    unk_token~,
+    continuing_subword_prefix~,
+    max_input_chars_per_word~,
+    split~,
+    normalizer~,
+  )
   Tokenizer::new(model~, specials~, policy~)
 }
 

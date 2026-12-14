@@ -149,7 +149,8 @@ fn read_pre_tokenizer(
       }
       @split.Metaspace
     }
-    "Whitespace" => @split.Whitespace
+    "Whitespace" | "WhitespaceSplit" => @split.Whitespace
+    "BertPreTokenizer" => @split.Bert
     "Digits" =>
       @split.Digits({ individual: flag_of(spec, "individual_digits", false), })
     "Sequence" => {
@@ -400,6 +401,51 @@ pub fn Tokenizer::of(json : Json) -> Tokenizer raise @refused.Refused {
       }
       Tokenizer::new(
         model=@piece.Unigram::new(pieces~, normalizer~),
+        specials~,
+        policy=Allow,
+      )
+    }
+    "WordPiece" => {
+      let vocab : Map[String, Int32] = Map([])
+      match field(model, "vocab") {
+        Some(table) =>
+          match object_of(table) {
+            Some(entries) =>
+              for token, value in entries {
+                match as_number(value) {
+                  Some(id) => vocab[token] = id.to_int()
+                  None =>
+                    raise @refused.Malformed("a token id is not a number", 0)
+                }
+              }
+            None => raise @refused.Malformed("the vocab is not an object", 0)
+          }
+        None => raise @refused.Malformed("a WordPiece model has no vocab", 0)
+      }
+      let unk_token = match text_of(model, "unk_token") {
+        Some(t) => t
+        None => "[UNK]"
+      }
+      let continuing_subword_prefix = match
+        text_of(model, "continuing_subword_prefix") {
+        Some(p) => p
+        None => "##"
+      }
+      let max_input_chars_per_word = count_of(
+        model, "max_input_chars_per_word", 100,
+      )
+      let normalizer = if stages.is_empty() {
+        @normalizer.Normalizer::identity()
+      } else {
+        @normalizer.Normalizer::chain(stages)
+      }
+      Tokenizer::wordpiece(
+        vocab~,
+        unk_token~,
+        continuing_subword_prefix~,
+        max_input_chars_per_word~,
+        split=cut,
+        normalizer~,
         specials~,
         policy=Allow,
       )
