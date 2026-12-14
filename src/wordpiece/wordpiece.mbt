@@ -12,6 +12,7 @@ pub struct WordPiece {
   max_input_chars_per_word : Int32
   split : @split.Split
   normalizer : @normalizer.Normalizer
+  cleanup : Bool
 }
 
 ///|
@@ -53,6 +54,7 @@ pub fn WordPiece::new(
   max_input_chars_per_word~ : Int32 = 100,
   split~ : @split.Split = @split.Bert,
   normalizer~ : @normalizer.Normalizer = @normalizer.Normalizer::identity(),
+  cleanup~ : Bool = true,
 ) -> WordPiece raise @refused.Refused {
   if max_input_chars_per_word <= 0 {
     raise @refused.Malformed(
@@ -85,6 +87,7 @@ pub fn WordPiece::new(
     max_input_chars_per_word,
     split,
     normalizer,
+    cleanup,
   }
 }
 
@@ -201,7 +204,22 @@ pub fn WordPiece::decode(
     }
     first = false
   }
-  sb.to_string()
+  let raw = sb.to_string()
+  if !self.cleanup {
+    return raw
+  }
+  raw
+  .replace_all(old=" .", new=".")
+  .replace_all(old=" ?", new="?")
+  .replace_all(old=" !", new="!")
+  .replace_all(old=" ,", new=",")
+  .replace_all(old=" ' ", new="'")
+  .replace_all(old=" n't", new="n't")
+  .replace_all(old=" 'm", new="'m")
+  .replace_all(old=" do not", new=" don't")
+  .replace_all(old=" 's", new="'s")
+  .replace_all(old=" 've", new="'ve")
+  .replace_all(old=" 're", new="'re")
 }
 
 ///|

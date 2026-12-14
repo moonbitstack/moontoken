@@ -439,6 +439,10 @@ pub fn Tokenizer::of(json : Json) -> Tokenizer raise @refused.Refused {
       } else {
         @normalizer.Normalizer::chain(stages)
       }
+      let cleanup = match field(json, "decoder") {
+        Some(decoder) => flag_of(decoder, "cleanup", true)
+        None => true
+      }
       Tokenizer::wordpiece(
         vocab~,
         unk_token~,
@@ -446,6 +450,7 @@ pub fn Tokenizer::of(json : Json) -> Tokenizer raise @refused.Refused {
         max_input_chars_per_word~,
         split=cut,
         normalizer~,
+        cleanup~,
         specials~,
         policy=Allow,
       )

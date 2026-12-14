@@ -27,6 +27,14 @@ pub(open) trait Model {
   ///|
   /// How many tokens the vocabulary has.
   fn length(Self) -> Int32
+  ///|
+  /// Whether this model owns spacing/cleanup for special tokens in its vocab.
+  fn owns_special_decode(Self) -> Bool = _
+}
+
+///|
+impl Model with fn owns_special_decode(_self) {
+  false
 }
 
 ///|
@@ -155,6 +163,11 @@ impl Model for @wordpiece.WordPiece with fn length(self) {
 }
 
 ///|
+impl Model for @wordpiece.WordPiece with fn owns_special_decode(_self) {
+  true
+}
+
+///|
 /// A tokenizer: a model, the tokens it reserves, and what may happen to them.
 ///
 /// Text goes in and tokens come out, and the tokens come back as the same
@@ -225,6 +238,7 @@ pub fn Tokenizer::wordpiece(
   max_input_chars_per_word~ : Int32 = 100,
   split~ : @split.Split = @split.Bert,
   normalizer~ : @normalizer.Normalizer = @normalizer.Normalizer::identity(),
+  cleanup~ : Bool = true,
   specials~ : @special.Table = @special.Table::empty(),
   policy~ : @special.Policy = Refuse,
 ) -> Tokenizer raise Refused {
@@ -235,6 +249,7 @@ pub fn Tokenizer::wordpiece(
     max_input_chars_per_word~,
     split~,
     normalizer~,
+    cleanup~,
   )
   Tokenizer::new(model~, specials~, policy~)
 }
@@ -443,6 +458,11 @@ pub fn Tokenizer::decode_bytes(
     match self.specials.text(id) {
       Some(text) => {
         if !reserved {
+          continue
+        }
+        if self.model.owns_special_decode() &&
+          self.model.token_bytes(id) is Some(_) {
+          run.push(id)
           continue
         }
         if !run.is_empty() {

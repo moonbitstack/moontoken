@@ -43,7 +43,7 @@ pub fn Tokenizer::r50k(ranks~ : @vocab.Ranks, policy? : @special.Policy) -> Self
 pub fn Tokenizer::token_bytes(Self, Int32) -> Bytes?
 pub fn Tokenizer::unigram(pieces~ : @piece.Pieces, normalizer? : @normalizer.Normalizer, specials? : @special.Table, policy? : @special.Policy) -> Self
 pub fn Tokenizer::with_policy(Self, @special.Policy) -> Self
-pub fn Tokenizer::wordpiece(vocab~ : Map[String, Int32], unk_token? : String, continuing_subword_prefix? : String, max_input_chars_per_word? : Int32, split? : @split.Split, normalizer? : @normalizer.Normalizer, specials? : @special.Table, policy? : @special.Policy) -> Self raise @refused.Refused
+pub fn Tokenizer::wordpiece(vocab~ : Map[String, Int32], unk_token? : String, continuing_subword_prefix? : String, max_input_chars_per_word? : Int32, split? : @split.Split, normalizer? : @normalizer.Normalizer, cleanup? : Bool, specials? : @special.Table, policy? : @special.Policy) -> Self raise @refused.Refused
 
 // Type aliases
 pub using @refused {type Refused}
@@ -55,4 +55,5 @@ pub(open) trait Model {
   fn decode(Self, Array[Int32]) -> String raise @refused.Refused
   fn token_bytes(Self, Int32) -> Bytes?
   fn length(Self) -> Int32
+  fn owns_special_decode(Self) -> Bool = _
 }

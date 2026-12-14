@@ -131,7 +131,7 @@ document.documentElement.dataset.theme=p;
 <div class="member" id="moontoken-tokenizer-token-bytes"><pre class="sig"><code>pub fn Tokenizer::token_bytes(Self, Int32) -&gt; Bytes?</code></pre><p>The bytes one token stands for.</p></div>
 <div class="member" id="moontoken-tokenizer-unigram"><pre class="sig"><code>pub fn Tokenizer::unigram(pieces~ : @piece.Pieces, normalizer? : @normalizer.Normalizer, specials? : @special.Table, policy? : @special.Policy) -&gt; Self</code></pre><p>A tokenizer over a sentence-piece vocabulary that segments by the most likely sequence of pieces.</p></div>
 <div class="member" id="moontoken-tokenizer-with-policy"><pre class="sig"><code>pub fn Tokenizer::with_policy(Self, @special.Policy) -&gt; Self</code></pre><p>A tokenizer with a different answer for the text that holds a reserved token.</p></div>
-<div class="member" id="moontoken-tokenizer-wordpiece"><pre class="sig"><code>pub fn Tokenizer::wordpiece(vocab~ : Map[String, Int32], unk_token? : String, continuing_subword_prefix? : String, max_input_chars_per_word? : Int32, split? : @split.Split, normalizer? : @normalizer.Normalizer, specials? : @special.Table, policy? : @special.Policy) -&gt; Self raise @refused.Refused</code></pre><p>A tokenizer over a WordPiece vocabulary (BERT-style greedy longest match).</p></div>
+<div class="member" id="moontoken-tokenizer-wordpiece"><pre class="sig"><code>pub fn Tokenizer::wordpiece(vocab~ : Map[String, Int32], unk_token? : String, continuing_subword_prefix? : String, max_input_chars_per_word? : Int32, split? : @split.Split, normalizer? : @normalizer.Normalizer, cleanup? : Bool, specials? : @special.Table, policy? : @special.Policy) -&gt; Self raise @refused.Refused</code></pre><p>A tokenizer over a WordPiece vocabulary (BERT-style greedy longest match).</p></div>
 </article>
 <article id="moontoken-model"><h3><span class="kind">trait</span> Model</h3>
 <p>What a tokenizer needs from a segmentation algorithm.  The four models this library ships are byte-level byte-pair encoding, the two sentence-piece models, and the pair-merge model of a <code>tokenizer.json</code> file. A caller with a fifth implements this and gets the whole surface: text in, tokens out, and the special tokens around them.</p>
@@ -141,8 +141,9 @@ document.documentElement.dataset.theme=p;
   fn decode(Self, Array[Int32]) -&gt; String raise @refused.Refused
   fn token_bytes(Self, Int32) -&gt; Bytes?
   fn length(Self) -&gt; Int32
+  fn owns_special_decode(Self) -&gt; Bool = _
 }</code></pre>
-<dl class="fields"><dt><code>decode</code></dt><dd><p>The text a list of tokens stands for.</p></dd><dt><code>decode_bytes</code></dt><dd><p>The bytes a list of tokens stands for.</p></dd><dt><code>encode</code></dt><dd><p>The tokens of text that holds no reserved token.</p></dd><dt><code>length</code></dt><dd><p>How many tokens the vocabulary has.</p></dd><dt><code>token_bytes</code></dt><dd><p>The bytes one token stands for, when the vocabulary has it.</p></dd></dl>
+<dl class="fields"><dt><code>decode</code></dt><dd><p>The text a list of tokens stands for.</p></dd><dt><code>decode_bytes</code></dt><dd><p>The bytes a list of tokens stands for.</p></dd><dt><code>encode</code></dt><dd><p>The tokens of text that holds no reserved token.</p></dd><dt><code>length</code></dt><dd><p>How many tokens the vocabulary has.</p></dd><dt><code>owns_special_decode</code></dt><dd><p>Whether this model owns spacing/cleanup for special tokens in its vocab.</p></dd><dt><code>token_bytes</code></dt><dd><p>The bytes one token stands for, when the vocabulary has it.</p></dd></dl>
 </article>
 </section>
 <section id="bpe-top"><h2>moontoken/bpe</h2><p>Byte-pair merging: the byte-level model over a rank table, and the word-level one a tokenizer.json names.</p>

@@ -11,7 +11,7 @@ test "WordPiece greedy longest match and unknown fallback" {
   let wp = @wordpiece.WordPiece::new(vocab~)
   let ids = wp.encode("hello unable world!")
   assert_eq(ids, [1, 3, 4, 2, 5])
-  assert_eq(wp.decode(ids), "hello unable world !")
+  assert_eq(wp.decode(ids), "hello unable world!")
   // Unknown character collapses the whole word to [UNK]
   assert_eq(wp.encode("hello xyz"), [1, 0])
   // Exceeding max_input_chars_per_word collapses to [UNK]
