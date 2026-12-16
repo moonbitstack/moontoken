@@ -1,6 +1,6 @@
 name = "moonbitstack/moontoken"
 
-version = "0.3.2"
+version = "0.3.3"
 
 readme = "README.md"
 
@@ -57,5 +57,5 @@ import {
   "moonbitstack/moonucd@0.2.2",
   "moonbitstack/moonjson@0.5.3",
   "moonbitstack/moonbase@0.5.3",
-  "moonbitstack/moonvar@0.3.3",
+  "moonbitstack/moonvar@0.3.4",
 }
