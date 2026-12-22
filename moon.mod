@@ -1,6 +1,6 @@
 name = "moonbitstack/moontoken"
 
-version = "0.3.5"
+version = "0.3.6"
 
 readme = "README.md"
 
@@ -46,7 +46,6 @@ keywords = [
   "llm",
   "prompt",
   "context-window",
-  "moonbit",
 ]
 
 description = "Tokenizers for MoonBit: byte-level BPE and SentencePiece."

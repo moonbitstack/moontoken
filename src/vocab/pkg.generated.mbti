@@ -22,6 +22,17 @@ pub fn Ranks::length(Self) -> Int32
 pub fn Ranks::missing_bytes(Self) -> Array[Int32]
 pub fn Ranks::token(Self, Int32) -> Bytes?
 
+pub struct VocabTrie {
+  children : Array[Map[Byte, Int32]]
+  tokens_at : Array[Array[Int32]]
+  vocab_size : Int32
+}
+pub fn VocabTrie::allowed_prefix_mask(Self, Array[Byte]) -> Array[Bool]
+pub fn VocabTrie::exact(Self, BytesView) -> Array[Int32]
+pub fn VocabTrie::from_entries(Array[(Int32, Bytes)], vocab_size~ : Int32) -> Self
+pub fn VocabTrie::node_count(Self) -> Int32
+pub fn VocabTrie::prefix_walk(Self, BytesView, (Int32) -> Unit) -> Unit
+
 // Type aliases
 
 // Traits

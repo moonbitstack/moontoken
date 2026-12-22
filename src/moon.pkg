@@ -8,6 +8,7 @@ import {
   "moonbitstack/moontoken/normalizer",
   "moonbitstack/moontoken/special",
   "moonbitstack/moonjson/json" @moonjson,
+  "moonbitlang/core/debug",
   "moonbitlang/core/encoding/utf8",
 }
 

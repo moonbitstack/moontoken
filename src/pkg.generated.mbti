@@ -2,6 +2,7 @@
 package "moonbitstack/moontoken"
 
 import {
+  "moonbitlang/core/debug",
   "moonbitlang/core/json",
   "moonbitstack/moontoken/bpe",
   "moonbitstack/moontoken/normalizer",
@@ -17,6 +18,27 @@ import {
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct EncodedBatch {
+  input_ids : Array[Array[Int32]]
+  attention_mask : Array[Array[Int32]]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Side {
+  Left
+  Right
+}
+
+pub struct StreamDecoder {
+  tokenizer : Tokenizer
+  pending : Array[Byte]
+}
+pub fn StreamDecoder::flush(Self) -> String
+pub fn StreamDecoder::new(Tokenizer) -> Self
+pub fn StreamDecoder::pending_len(Self) -> Int32
+pub fn StreamDecoder::push(Self, Int32) -> String
+
 pub struct Tokenizer {
   model : &Model
   specials : @special.Table
@@ -28,12 +50,14 @@ pub fn Tokenizer::count(Self, StringView, special? : @special.Policy) -> Int32 r
 pub fn Tokenizer::decode(Self, Array[Int32], reserved? : Bool) -> String raise @refused.Refused
 pub fn Tokenizer::decode_bytes(Self, Array[Int32], reserved? : Bool) -> Bytes raise @refused.Refused
 pub fn Tokenizer::encode(Self, StringView, special? : @special.Policy) -> Array[Int32] raise @refused.Refused
+pub fn Tokenizer::encode_batch(Self, Array[StringView], max_len? : Int32, pad_id? : Int32, trunc_side? : Side, pad_side? : Side, special? : @special.Policy) -> EncodedBatch raise @refused.Refused
 pub fn Tokenizer::encode_ordinary(Self, StringView) -> Array[Int32] raise @refused.Refused
 pub fn Tokenizer::length(Self) -> Int32
 pub fn Tokenizer::new(model~ : &Model, specials? : @special.Table, policy? : @special.Policy) -> Self
 pub fn Tokenizer::o200k(ranks~ : @vocab.Ranks, policy? : @special.Policy) -> Self raise @refused.Refused
 pub fn Tokenizer::o200k_harmony(ranks~ : @vocab.Ranks, policy? : @special.Policy) -> Self raise @refused.Refused
 pub fn Tokenizer::of(@json.Json) -> Self raise @refused.Refused
+pub fn Tokenizer::of_gguf_meta(tokens~ : Array[String], scores? : Array[Float], unk_id? : Int32, byte_fallback? : Bool, model_kind? : String, bos? : Int32?, eos? : Int32?) -> Self raise @refused.Refused
 pub fn Tokenizer::of_proto(Bytes) -> Self raise @refused.Refused
 pub fn Tokenizer::p50k_edit(ranks~ : @vocab.Ranks, policy? : @special.Policy) -> Self raise @refused.Refused
 pub fn Tokenizer::parse(StringView) -> Self raise @refused.Refused
