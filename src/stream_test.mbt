@@ -65,4 +65,32 @@ test "TK04/TK06/TK14/TK15 StreamDecoder, VocabTrie, encode_batch, and of_gguf_me
     byte_fallback=false,
   )
   assert_eq(gt.length(), 7)
+  // TK02 PostProcessor template wrapping
+  let post = @moontoken.PostProcessor::bos_eos(
+    bos_token="<s>",
+    bos_id=101,
+    eos_token="</s>",
+    eos_id=102,
+  )
+  assert_eq(tok.encode_with_template("hi", post), [101, 256, 102])
+  let (p_ids, p_types) = post.apply_pair([10, 11], [20])
+  assert_eq(p_ids, [101, 10, 11, 102, 20, 102])
+  assert_eq(p_types, [0, 0, 0, 0, 1, 0])
+  // TK09 Llama3 / Qwen2 / DeepSeek split rules
+  assert_eq(@split.Llama3.pieces("foo 1234 bar").length() >= 3, true)
+  assert_eq(@split.Qwen2.pieces("a12b").length() >= 3, true)
+  assert_eq(@split.DeepSeek.pieces("x98y").length() >= 3, true)
+  // TK13 encode_spans monotonic non-overlapping offsets
+  let spans = tok.encode_spans("hiab")
+  assert_eq(spans.length(), 3)
+  assert_eq(spans[0].start, 0)
+  assert_eq(spans[0].end, 2)
+  assert_eq(spans[1].start, 2)
+  assert_eq(spans[2].end, 4)
+  // TK10/TK11 encode_sample deterministic and exact at dropout=0
+  assert_eq(tok.encode_sample("hiab", dropout=0.0), tok.encode("hiab"))
+  let s_a = tok.encode_sample("hiab", seed=7UL, dropout=0.5)
+  let s_b = tok.encode_sample("hiab", seed=7UL, dropout=0.5)
+  assert_eq(s_a, s_b)
+  assert_eq(tok.decode(s_a), "hiab")
 }

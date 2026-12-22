@@ -20,6 +20,9 @@ pub(all) enum Split {
   Gpt2
   Cl100k
   O200k
+  Llama3
+  Qwen2
+  DeepSeek
   Whitespace
   Metaspace
   Digits(Digits)

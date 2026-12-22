@@ -47,8 +47,11 @@ document.documentElement.dataset.theme=p;
       <div class="group"><b>moontoken</b>
 <a href="#moontoken-re-exported">Re-exported</a>
 <a href="#moontoken-encodedbatch">EncodedBatch</a>
+<a href="#moontoken-postprocessor">PostProcessor</a>
 <a href="#moontoken-side">Side</a>
 <a href="#moontoken-streamdecoder">StreamDecoder</a>
+<a href="#moontoken-templateitem">TemplateItem</a>
+<a href="#moontoken-tokenspan">TokenSpan</a>
 <a href="#moontoken-tokenizer">Tokenizer</a>
 <a href="#moontoken-model">Model</a>
 </div>
@@ -114,6 +117,17 @@ document.documentElement.dataset.theme=p;
   attention_mask : Array[Array[Int32]]
 }</code></pre>
 </article>
+<article id="moontoken-postprocessor"><h3><span class="kind">struct</span> PostProcessor</h3>
+<p>Template-based post-processor that wraps encoded single or paired sequences with BOS/EOS/CLS/SEP tokens.</p>
+<pre class="sig"><code>pub struct PostProcessor {
+  single : Array[TemplateItem]
+  pair : Array[TemplateItem]
+}</code></pre>
+<div class="member" id="moontoken-postprocessor-apply-pair"><pre class="sig"><code>pub fn PostProcessor::apply_pair(Self, Array[Int32], Array[Int32]) -&gt; (Array[Int32], Array[Int32])</code></pre><p>Apply the <code>pair</code> template to encoded segments <code>a</code> and <code>b</code>, returning <code>(ids, type_ids)</code>.</p></div>
+<div class="member" id="moontoken-postprocessor-apply-single"><pre class="sig"><code>pub fn PostProcessor::apply_single(Self, Array[Int32]) -&gt; Array[Int32]</code></pre><p>Apply the <code>single</code> template to an encoded sequence <code>ids</code>.</p></div>
+<div class="member" id="moontoken-postprocessor-bos-eos"><pre class="sig"><code>pub fn PostProcessor::bos_eos(bos_token? : String, bos_id? : Int32, eos_token? : String, eos_id? : Int32) -&gt; Self</code></pre><p>Construct a standard <code>[BOS] $A [EOS]</code> single / <code>[BOS] $A [EOS] $B [EOS]</code> pair template.</p></div>
+<div class="member" id="moontoken-postprocessor-template"><pre class="sig"><code>pub fn PostProcessor::template(Array[TemplateItem], pair? : Array[TemplateItem]) -&gt; Self</code></pre><p>Construct a <code>PostProcessor</code> with <code>single</code> and optional <code>pair</code> templates.</p></div>
+</article>
 <article id="moontoken-side"><h3><span class="kind">enum</span> Side</h3>
 <p>Padding or truncation side used by <code>Tokenizer::encode_batch</code>.</p>
 <pre class="sig"><code>pub(all) enum Side {
@@ -132,6 +146,23 @@ document.documentElement.dataset.theme=p;
 <div class="member" id="moontoken-streamdecoder-pending-len"><pre class="sig"><code>pub fn StreamDecoder::pending_len(Self) -&gt; Int32</code></pre><p>Return the number of currently buffered incomplete UTF-8 lead/continuation bytes (always <code>&lt;= 3</code>).</p></div>
 <div class="member" id="moontoken-streamdecoder-push"><pre class="sig"><code>pub fn StreamDecoder::push(Self, Int32) -&gt; String</code></pre><p>Push one generated <code>token_id</code> and return all newly completed valid UTF-8 characters.</p></div>
 </article>
+<article id="moontoken-templateitem"><h3><span class="kind">enum</span> TemplateItem</h3>
+<p>One element in a HuggingFace <code>TemplateProcessing</code> post-processing sequence.</p>
+<pre class="sig"><code>pub(all) enum TemplateItem {
+  Sequence(Int32)
+  Special(String, Int32)
+}</code></pre>
+<dl class="fields"><dt><code>Sequence</code></dt><dd><p>Insert the encoded token IDs of segment <code>seg_id</code> (<code>0</code> = primary, <code>1</code> = pair).</p></dd><dt><code>Special</code></dt><dd><p>Insert a reserved special token with spelling <code>token</code> and ID <code>id</code>.</p></dd></dl>
+</article>
+<article id="moontoken-tokenspan"><h3><span class="kind">struct</span> TokenSpan</h3>
+<p>Token ID paired with its UTF-8 byte offset span <code>[start, end)</code> inside the source string.</p>
+<pre class="sig"><code>pub(all) struct TokenSpan {
+  id : Int32
+  start : Int32
+  end : Int32
+  text : String
+}</code></pre>
+</article>
 <article id="moontoken-tokenizer"><h3><span class="kind">struct</span> Tokenizer</h3>
 <p>A tokenizer: a model, the tokens it reserves, and what may happen to them.  Text goes in and tokens come out, and the tokens come back as the same text, including the bytes that are not text on their own. The vocabulary is the caller&#x27;s: this library reads one it is handed and never opens a file.</p>
 <pre class="sig"><code>pub struct Tokenizer {
@@ -147,6 +178,9 @@ document.documentElement.dataset.theme=p;
 <div class="member" id="moontoken-tokenizer-encode"><pre class="sig"><code>pub fn Tokenizer::encode(Self, StringView, special? : @special.Policy) -&gt; Array[Int32] raise @refused.Refused</code></pre><p>The tokens <code>text</code> holds.  <code>special</code> overrides the policy this tokenizer was built with, for a caller that knows this one string came from a model that emits the reserved spelling itself.</p></div>
 <div class="member" id="moontoken-tokenizer-encode-batch"><pre class="sig"><code>pub fn Tokenizer::encode_batch(Self, Array[StringView], max_len? : Int32, pad_id? : Int32, trunc_side? : Side, pad_side? : Side, special? : @special.Policy) -&gt; EncodedBatch raise @refused.Refused</code></pre><p>Encode a batch of strings with optional truncation and left/right padding.</p></div>
 <div class="member" id="moontoken-tokenizer-encode-ordinary"><pre class="sig"><code>pub fn Tokenizer::encode_ordinary(Self, StringView) -&gt; Array[Int32] raise @refused.Refused</code></pre><p>The tokens of text that holds no reserved token, whatever the policy says.</p></div>
+<div class="member" id="moontoken-tokenizer-encode-sample"><pre class="sig"><code>pub fn Tokenizer::encode_sample(Self, StringView, seed? : UInt64, dropout? : Double, special? : @special.Policy) -&gt; Array[Int32] raise @refused.Refused</code></pre><p>Deterministic seeded subword-regularized encoding (<code>BPE-Dropout</code> / random boundary perturbation). With <code>dropout = 0.0</code>, output matches <code>encode(text, special?)</code>.</p></div>
+<div class="member" id="moontoken-tokenizer-encode-spans"><pre class="sig"><code>pub fn Tokenizer::encode_spans(Self, StringView, special? : @special.Policy) -&gt; Array[TokenSpan] raise @refused.Refused</code></pre><p>Encode <code>text</code> and return monotonic non-overlapping UTF-8 byte spans <code>[start, end)</code> per token.</p></div>
+<div class="member" id="moontoken-tokenizer-encode-with-template"><pre class="sig"><code>pub fn Tokenizer::encode_with_template(Self, StringView, PostProcessor, pair_text? : StringView, special? : @special.Policy) -&gt; Array[Int32] raise @refused.Refused</code></pre><p>Encode <code>text</code> (and optional <code>pair_text</code>) and apply <code>post</code> template processing.</p></div>
 <div class="member" id="moontoken-tokenizer-length"><pre class="sig"><code>pub fn Tokenizer::length(Self) -&gt; Int32</code></pre><p>How many tokens the vocabulary has, reserved ones not counted.</p></div>
 <div class="member" id="moontoken-tokenizer-new"><pre class="sig"><code>pub fn Tokenizer::new(model~ : &amp;Model, specials? : @special.Table, policy? : @special.Policy) -&gt; Self</code></pre><p>A tokenizer over any model.</p></div>
 <div class="member" id="moontoken-tokenizer-o200k"><pre class="sig"><code>pub fn Tokenizer::o200k(ranks~ : @vocab.Ranks, policy? : @special.Policy) -&gt; Self raise @refused.Refused</code></pre><p>The tokens of <code>o200k_base</code>, given the table of ranks that encoding uses.</p></div>
@@ -505,13 +539,16 @@ document.documentElement.dataset.theme=p;
   Gpt2
   Cl100k
   O200k
+  Llama3
+  Qwen2
+  DeepSeek
   Whitespace
   Metaspace
   Digits(Digits)
   Bert
   Sequence(Array[Split])
 }</code></pre>
-<dl class="fields"><dt><code>Bert</code></dt><dd><p> BERT pre-tokenizer: drops whitespace and isolates punctuation as single pieces.</p></dd><dt><code>Cl100k</code></dt><dd><p> <code>&#x27;(?i:[sdmt]|ll|ve|re)|[^\r\n\p{L}\p{N}]?+\p{L}++|\p{N}{1,3}+| ?[^\s\p{L}\p{N}]++[\r\n]*+|\s++$|\s*[\r\n]|\s+(?!\S)|\s</code></p></dd><dt><code>Digits</code></dt><dd><p> Digits on their own, either one by one or as runs.</p></dd><dt><code>Gpt2</code></dt><dd><p> <code>&#x27;(?:[sdmt]|ll|ve|re)| ?\p{L}++| ?\p{N}++| ?[^\s\p{L}\p{N}]++|\s++$|\s+(?!\S)|\s</code></p></dd><dt><code>Metaspace</code></dt><dd><p> A word starts at every U+2581, the marker that whitespace becomes during normalisation. Text that arrived unescaped keeps its spaces inside words.</p></dd><dt><code>O200k</code></dt><dd><p> The <code>o200k_base</code> rule, which separates runs of capitals from runs of lower-case letters, so that <code>word</code> and <code>Word</code> are different words.</p></dd><dt><code>Sequence</code></dt><dd><p> The rules applied one after another.</p></dd><dt><code>Whitespace</code></dt><dd><p> Runs of non-whitespace; the whitespace between them is dropped.</p></dd><dt><code>Whole</code></dt><dd><p> The whole text is one word.</p></dd></dl>
+<dl class="fields"><dt><code>Bert</code></dt><dd><p> BERT pre-tokenizer: drops whitespace and isolates punctuation as single pieces.</p></dd><dt><code>Cl100k</code></dt><dd><p> <code>&#x27;(?i:[sdmt]|ll|ve|re)|[^\r\n\p{L}\p{N}]?+\p{L}++|\p{N}{1,3}+| ?[^\s\p{L}\p{N}]++[\r\n]*+|\s++$|\s*[\r\n]|\s+(?!\S)|\s</code></p></dd><dt><code>DeepSeek</code></dt><dd><p>DeepSeek pre-tokenizer: single-digit splitting isolating punctuation and CJK runs.</p></dd><dt><code>Digits</code></dt><dd><p> Digits on their own, either one by one or as runs.</p></dd><dt><code>Gpt2</code></dt><dd><p> <code>&#x27;(?:[sdmt]|ll|ve|re)| ?\p{L}++| ?\p{N}++| ?[^\s\p{L}\p{N}]++|\s++$|\s+(?!\S)|\s</code></p></dd><dt><code>Llama3</code></dt><dd><p>Llama-3 pre-tokenizer: case-insensitive contractions and 1–3 digit runs.</p></dd><dt><code>Metaspace</code></dt><dd><p> A word starts at every U+2581, the marker that whitespace becomes during normalisation. Text that arrived unescaped keeps its spaces inside words.</p></dd><dt><code>O200k</code></dt><dd><p> The <code>o200k_base</code> rule, which separates runs of capitals from runs of lower-case letters, so that <code>word</code> and <code>Word</code> are different words.</p></dd><dt><code>Qwen2</code></dt><dd><p>Qwen2 / Qwen2.5 / Qwen3 pre-tokenizer: single-digit splitting with contractions.</p></dd><dt><code>Sequence</code></dt><dd><p> The rules applied one after another.</p></dd><dt><code>Whitespace</code></dt><dd><p> Runs of non-whitespace; the whitespace between them is dropped.</p></dd><dt><code>Whole</code></dt><dd><p> The whole text is one word.</p></dd></dl>
 <div class="member" id="split-split-pieces"><pre class="sig"><code>pub fn Split::pieces(Self, StringView) -&gt; Array[StringView]</code></pre><p>The words of <code>text</code>, in order. Joining them gives back the text under every rule but <code>Whitespace</code>, which drops what it splits on.</p></div>
 </article>
 <h3 id="split-functions">Functions</h3>

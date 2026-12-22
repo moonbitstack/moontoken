@@ -25,6 +25,16 @@ pub(all) struct EncodedBatch {
 }
 
 #derive(Eq, @debug.Debug)
+pub struct PostProcessor {
+  single : Array[TemplateItem]
+  pair : Array[TemplateItem]
+}
+pub fn PostProcessor::apply_pair(Self, Array[Int32], Array[Int32]) -> (Array[Int32], Array[Int32])
+pub fn PostProcessor::apply_single(Self, Array[Int32]) -> Array[Int32]
+pub fn PostProcessor::bos_eos(bos_token? : String, bos_id? : Int32, eos_token? : String, eos_id? : Int32) -> Self
+pub fn PostProcessor::template(Array[TemplateItem], pair? : Array[TemplateItem]) -> Self
+
+#derive(Eq, @debug.Debug)
 pub(all) enum Side {
   Left
   Right
@@ -39,6 +49,20 @@ pub fn StreamDecoder::new(Tokenizer) -> Self
 pub fn StreamDecoder::pending_len(Self) -> Int32
 pub fn StreamDecoder::push(Self, Int32) -> String
 
+#derive(Eq, @debug.Debug)
+pub(all) enum TemplateItem {
+  Sequence(Int32)
+  Special(String, Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TokenSpan {
+  id : Int32
+  start : Int32
+  end : Int32
+  text : String
+}
+
 pub struct Tokenizer {
   model : &Model
   specials : @special.Table
@@ -52,6 +76,9 @@ pub fn Tokenizer::decode_bytes(Self, Array[Int32], reserved? : Bool) -> Bytes ra
 pub fn Tokenizer::encode(Self, StringView, special? : @special.Policy) -> Array[Int32] raise @refused.Refused
 pub fn Tokenizer::encode_batch(Self, Array[StringView], max_len? : Int32, pad_id? : Int32, trunc_side? : Side, pad_side? : Side, special? : @special.Policy) -> EncodedBatch raise @refused.Refused
 pub fn Tokenizer::encode_ordinary(Self, StringView) -> Array[Int32] raise @refused.Refused
+pub fn Tokenizer::encode_sample(Self, StringView, seed? : UInt64, dropout? : Double, special? : @special.Policy) -> Array[Int32] raise @refused.Refused
+pub fn Tokenizer::encode_spans(Self, StringView, special? : @special.Policy) -> Array[TokenSpan] raise @refused.Refused
+pub fn Tokenizer::encode_with_template(Self, StringView, PostProcessor, pair_text? : StringView, special? : @special.Policy) -> Array[Int32] raise @refused.Refused
 pub fn Tokenizer::length(Self) -> Int32
 pub fn Tokenizer::new(model~ : &Model, specials? : @special.Table, policy? : @special.Policy) -> Self
 pub fn Tokenizer::o200k(ranks~ : @vocab.Ranks, policy? : @special.Policy) -> Self raise @refused.Refused

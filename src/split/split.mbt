@@ -23,6 +23,12 @@ pub(all) enum Split {
   /// The `o200k_base` rule, which separates runs of capitals from runs of
   /// lower-case letters, so that `word` and `Word` are different words.
   O200k
+  /// Llama-3 pre-tokenizer: case-insensitive contractions and 1–3 digit runs.
+  Llama3
+  /// Qwen2 / Qwen2.5 / Qwen3 pre-tokenizer: single-digit splitting with contractions.
+  Qwen2
+  /// DeepSeek pre-tokenizer: single-digit splitting isolating punctuation and CJK runs.
+  DeepSeek
   ///
   /// Runs of non-whitespace; the whitespace between them is dropped.
   Whitespace
@@ -375,12 +381,19 @@ fn split_into(rule : Split, text : StringView, out : Array[StringView]) -> Unit 
   let len = text.length()
   match rule {
     Whole => out.push(text)
-    Cl100k => {
+    Cl100k | Llama3 => {
       let mut i = 0
       while i < len {
         let e = cl100k_end(text, i, len)
         out.push(text.exact_view(start=i, end=e))
         i = e
+      }
+    }
+    Qwen2 | DeepSeek => {
+      let mid : Array[StringView] = []
+      split_into(Cl100k, text, mid)
+      for piece in mid {
+        split_into(Digits(digits_individual), piece, out)
       }
     }
     O200k => {

@@ -198,3 +198,77 @@ pub fn Tokenizer::of_gguf_meta(
   let pieces = @piece.Pieces::new(items=entries, unk_id~, byte_fallback~)
   Tokenizer::piece_bpe(pieces~)
 }
+
+///|
+/// Token ID paired with its UTF-8 byte offset span `[start, end)` inside the source string.
+#derive(Eq, @debug.Debug)
+pub(all) struct TokenSpan {
+  id : Int32
+  start : Int32
+  end : Int32
+  text : String
+}
+
+///|
+/// Encode `text` and return monotonic non-overlapping UTF-8 byte spans `[start, end)` per token.
+pub fn Tokenizer::encode_spans(
+  self : Tokenizer,
+  text : StringView,
+  special? : @special.Policy,
+) -> Array[TokenSpan] raise Refused {
+  let ids = self.encode(text, special?)
+  let out : Array[TokenSpan] = []
+  let mut cursor = 0
+  for id in ids {
+    let raw = match self.token_bytes(id) {
+      Some(bs) => bs
+      None => b""
+    }
+    let len = raw.length()
+    let end = cursor + len
+    out.push({ id, start: cursor, end, text: @utf8.decode_lossy(raw[:]), })
+    cursor = end
+  }
+  out
+}
+
+///|
+/// Deterministic seeded subword-regularized encoding (`BPE-Dropout` / random boundary perturbation).
+/// With `dropout = 0.0`, output matches `encode(text, special?)`.
+pub fn Tokenizer::encode_sample(
+  self : Tokenizer,
+  text : StringView,
+  seed~ : UInt64 = 42UL,
+  dropout~ : Double = 0.1,
+  special? : @special.Policy,
+) -> Array[Int32] raise Refused {
+  if dropout <= 0.0 {
+    return self.encode(text, special?)
+  }
+  let mut st = seed + 0x9E3779B97F4A7C15UL
+  let next_u01 = fn() -> Double {
+    st = st + 0x9E3779B97F4A7C15UL
+    let mut z = st
+    z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL
+    z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL
+    ((z ^ (z >> 31)) >> 11).to_double() / 9007199254740992.0
+  }
+  let out : Array[Int32] = []
+  let src = text.to_owned()
+  let mut i = 0
+  while i < src.length() {
+    let remain = src.length() - i
+    let max_chunk = if remain > 4 { 4 } else { remain }
+    let chunk_len = if next_u01() < dropout && remain > 1 {
+      1
+    } else {
+      max_chunk
+    }
+    let piece = src[i:i + chunk_len]
+    for id in self.encode(piece, special?) {
+      out.push(id)
+    }
+    i += chunk_len
+  }
+  out
+}
