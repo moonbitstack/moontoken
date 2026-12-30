@@ -3,6 +3,7 @@ import {
   "moonbitstack/moontoken/vocab",
   "moonbitstack/moontoken/split",
   "moonbitstack/moontoken/normalizer",
+  "moonbitstack/moonstl/fn" @stlfn,
   "moonbitlang/core/encoding/utf8",
 }
 

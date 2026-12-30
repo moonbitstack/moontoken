@@ -101,3 +101,32 @@ test "a word that is one token is not merged again" {
   assert_eq(encoder.encode("abab"), [299])
   assert_eq(encoder.encode("ababab"), [299, 300])
 }
+
+///|
+test "bounded LRU cache evicts least recently used words and tracks stats" {
+  let encoder = @bpe.ByteBpe::new(ranks=table(), split=@split.Whole, options={
+    cache: true,
+    cache_limit: 2,
+  })
+  // Multi-byte words not in ranks bypass single-token fast path and hit LRU.
+  ignore(encoder.encode_word("abcd"))
+  ignore(encoder.encode_word("bcde"))
+  // Touch "abcd" so "bcde" becomes least recently used.
+  ignore(encoder.encode_word("abcd"))
+  // Inserting "cdef" must evict "bcde", keeping "abcd".
+  ignore(encoder.encode_word("cdef"))
+  let s1 = encoder.cache_stats().unwrap()
+  assert_eq(s1.capacity, 2)
+  assert_eq(s1.len, 2)
+  assert_eq(s1.hits, 1)
+  assert_eq(s1.misses, 3)
+  ignore(encoder.encode_word("abcd"))
+  let s2 = encoder.cache_stats().unwrap()
+  assert_eq(s2.hits, 2)
+  assert_eq(s2.misses, 3)
+  // "bcde" was evicted, so requesting it is a miss.
+  ignore(encoder.encode_word("bcde"))
+  let s3 = encoder.cache_stats().unwrap()
+  assert_eq(s3.hits, 2)
+  assert_eq(s3.misses, 4)
+}

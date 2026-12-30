@@ -25,37 +25,61 @@ pub let default_config : EncodeConfig = {
 }
 
 ///|
-/// Merge two `EncodeConfig` layers where fields set in `override_cfg` win.
+fn[V : Eq] pick_opt(
+  m : @moonknob.Merge,
+  name : String,
+  base : V?,
+  extra : V?,
+) -> V? {
+  match (base, extra) {
+    (Some(_), Some(_)) => m.pick(name, base, Some(extra))
+    (Some(_), None) => base
+    (None, Some(_)) => extra
+    (None, None) => None
+  }
+}
+
+///|
+/// Merge two `EncodeConfig` layers via `@moonknob.Merge` (`Extra` wins).
 pub fn EncodeConfig::merge(
   base : EncodeConfig,
   override_cfg : EncodeConfig,
 ) -> EncodeConfig {
+  EncodeConfig::merge_with(base, override_cfg, @moonknob.Merge::new(Extra))
+}
+
+///|
+/// Merge two `EncodeConfig` layers using an explicit `@moonknob.Merge` policy.
+pub fn EncodeConfig::merge_with(
+  base : EncodeConfig,
+  override_cfg : EncodeConfig,
+  merge : @moonknob.Merge,
+  prefix~ : String = "",
+) -> EncodeConfig {
+  let k = fn(name) { @moonknob.Merge::scoped_name(prefix, name) }
   {
-    cache: match override_cfg.cache {
-      Some(v) => Some(v)
-      None => base.cache
-    },
-    cache_limit: match override_cfg.cache_limit {
-      Some(v) => Some(v)
-      None => base.cache_limit
-    },
-    dropout: match override_cfg.dropout {
-      Some(v) => Some(v)
-      None => base.dropout
-    },
-    seed: match override_cfg.seed {
-      Some(v) => Some(v)
-      None => base.seed
-    },
-    max_len: match override_cfg.max_len {
-      Some(v) => Some(v)
-      None => base.max_len
-    },
-    pad_id: match override_cfg.pad_id {
-      Some(v) => Some(v)
-      None => base.pad_id
-    },
+    cache: pick_opt(merge, k("cache"), base.cache, override_cfg.cache),
+    cache_limit: pick_opt(
+      merge,
+      k("cache_limit"),
+      base.cache_limit,
+      override_cfg.cache_limit,
+    ),
+    dropout: pick_opt(merge, k("dropout"), base.dropout, override_cfg.dropout),
+    seed: pick_opt(merge, k("seed"), base.seed, override_cfg.seed),
+    max_len: pick_opt(merge, k("max_len"), base.max_len, override_cfg.max_len),
+    pad_id: pick_opt(merge, k("pad_id"), base.pad_id, override_cfg.pad_id),
   }
+}
+
+///|
+pub impl @moonknob.Mergeable for EncodeConfig with fn merge_into(
+  self,
+  other,
+  merge,
+  prefix,
+) {
+  EncodeConfig::merge_with(self, other, merge, prefix~)
 }
 
 ///|

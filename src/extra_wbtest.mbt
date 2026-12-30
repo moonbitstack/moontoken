@@ -75,6 +75,24 @@ test "EncodeConfig merge follows Preset < Config < Flat precedence" {
   assert_eq(cfg.dropout, Some(0.2))
   assert_eq(cfg.seed, Some(42UL))
   assert_eq(cfg.max_len, Some(128))
+  let base_merge = @moonknob.Merge::new(Base)
+  let kept = EncodeConfig::merge_with(
+    default_config,
+    {
+      cache: Some(false),
+      cache_limit: Some(512),
+      dropout: None,
+      seed: None,
+      max_len: Some(64),
+      pad_id: None,
+    },
+    base_merge,
+    prefix="tok",
+  )
+  assert_eq(kept.cache, Some(true))
+  assert_eq(kept.cache_limit, Some(1 << 14))
+  assert_eq(kept.max_len, Some(64))
+  assert_true(base_merge.names().contains("tok.cache_limit"))
 }
 
 ///|

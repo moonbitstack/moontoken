@@ -2,6 +2,7 @@
 package "moonbitstack/moontoken/bpe"
 
 import {
+  "moonbitstack/moonstl/fn",
   "moonbitstack/moontoken/normalizer",
   "moonbitstack/moontoken/refused",
   "moonbitstack/moontoken/split",
@@ -23,9 +24,10 @@ pub let word_options : WordOptions
 pub struct ByteBpe {
   ranks : @vocab.Ranks
   split : @split.Split
-  cache : Map[String, Array[Int32]]
+  cache : @fn.Memoized[String, Array[Int32]]?
   options : Options
 }
+pub fn ByteBpe::cache_stats(Self) -> @fn.MemoStats?
 pub fn ByteBpe::decode(Self, ArrayView[Int32]) -> String raise @refused.Refused
 pub fn ByteBpe::decode_bytes(Self, ArrayView[Int32]) -> Bytes raise @refused.Refused
 pub fn ByteBpe::encode(Self, StringView) -> Array[Int32] raise @refused.Refused

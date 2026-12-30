@@ -4,6 +4,7 @@ package "moonbitstack/moontoken"
 import {
   "moonbitlang/core/debug",
   "moonbitlang/core/json",
+  "moonbitstack/moonknob",
   "moonbitstack/moontoken/bpe",
   "moonbitstack/moontoken/normalizer",
   "moonbitstack/moontoken/piece",
@@ -33,7 +34,9 @@ pub(all) struct EncodeConfig {
   pad_id : Int32?
 }
 pub fn EncodeConfig::merge(Self, Self) -> Self
+pub fn EncodeConfig::merge_with(Self, Self, @moonknob.Merge, prefix? : String) -> Self
 pub fn EncodeConfig::to_bpe_options(Self) -> @bpe.Options
+pub impl @moonknob.Mergeable for EncodeConfig
 
 #derive(Eq, @debug.Debug)
 pub(all) struct EncodedBatch {

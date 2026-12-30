@@ -144,7 +144,8 @@ document.documentElement.dataset.theme=p;
   max_len : Int32?
   pad_id : Int32?
 }</code></pre>
-<div class="member" id="moontoken-encodeconfig-merge"><pre class="sig"><code>pub fn EncodeConfig::merge(Self, Self) -&gt; Self</code></pre><p>Merge two <code>EncodeConfig</code> layers where fields set in <code>override_cfg</code> win.</p></div>
+<div class="member" id="moontoken-encodeconfig-merge"><pre class="sig"><code>pub fn EncodeConfig::merge(Self, Self) -&gt; Self</code></pre><p>Merge two <code>EncodeConfig</code> layers via <code>@moonknob.Merge</code> (<code>Extra</code> wins).</p></div>
+<div class="member" id="moontoken-encodeconfig-merge-with"><pre class="sig"><code>pub fn EncodeConfig::merge_with(Self, Self, @moonknob.Merge, prefix? : String) -&gt; Self</code></pre><p>Merge two <code>EncodeConfig</code> layers using an explicit <code>@moonknob.Merge</code> policy.</p></div>
 <div class="member" id="moontoken-encodeconfig-to-bpe-options"><pre class="sig"><code>pub fn EncodeConfig::to_bpe_options(Self) -&gt; @bpe.Options</code></pre><p>Resolve <code>EncodeConfig</code> into <code>@bpe.Options</code>.</p></div>
 </article>
 <article id="moontoken-encodedbatch"><h3><span class="kind">struct</span> EncodedBatch</h3>
@@ -258,13 +259,14 @@ document.documentElement.dataset.theme=p;
 </section>
 <section id="bpe-top"><h2>moontoken/bpe</h2><p>Byte-pair merging: the byte-level model over a rank table, the word-level one a tokenizer.json names, BPE-Dropout, and Token Healing.</p>
 <article id="bpe-bytebpe"><h3><span class="kind">struct</span> ByteBpe</h3>
-<p>A byte-level byte-pair encoder with ASCII fast path and optional BPE-Dropout.</p>
+<p>A byte-level byte-pair encoder with ASCII fast path, bounded <code>@moonstl</code> LRU cache, and optional BPE-Dropout.</p>
 <pre class="sig"><code>pub struct ByteBpe {
   ranks : @vocab.Ranks
   split : @split.Split
-  cache : Map[String, Array[Int32]]
+  cache : @fn.Memoized[String, Array[Int32]]?
   options : Options
 }</code></pre>
+<div class="member" id="bpe-bytebpe-cache-stats"><pre class="sig"><code>pub fn ByteBpe::cache_stats(Self) -&gt; @fn.MemoStats?</code></pre><p>Hit, miss, capacity, and occupancy stats for the bounded LRU word cache.</p></div>
 <div class="member" id="bpe-bytebpe-decode"><pre class="sig"><code>pub fn ByteBpe::decode(Self, ArrayView[Int32]) -&gt; String raise @refused.Refused</code></pre><p>The text a list of tokens stands for, with U+FFFD standing in for invalid UTF-8.</p></div>
 <div class="member" id="bpe-bytebpe-decode-bytes"><pre class="sig"><code>pub fn ByteBpe::decode_bytes(Self, ArrayView[Int32]) -&gt; Bytes raise @refused.Refused</code></pre><p>The bytes a list of tokens stands for.</p></div>
 <div class="member" id="bpe-bytebpe-encode"><pre class="sig"><code>pub fn ByteBpe::encode(Self, StringView) -&gt; Array[Int32] raise @refused.Refused</code></pre><p>The tokens of <code>text</code>.</p></div>

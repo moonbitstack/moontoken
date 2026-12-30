@@ -15,11 +15,12 @@ pub(all) struct Options {
 pub let options : Options = { cache: true, cache_limit: 1 << 14, }
 
 ///|
-/// A byte-level byte-pair encoder with ASCII fast path and optional BPE-Dropout.
+/// A byte-level byte-pair encoder with ASCII fast path, bounded `@moonstl` LRU
+/// cache, and optional BPE-Dropout.
 pub struct ByteBpe {
   ranks : @vocab.Ranks
   split : @split.Split
-  cache : Map[String, Array[Int32]]
+  cache : @stlfn.Memoized[String, Array[Int32]]?
   options : Options
 }
 
@@ -34,7 +35,31 @@ pub fn ByteBpe::new(
   if !missing.is_empty() {
     raise @refused.Malformed("a single byte has no token", missing[0])
   }
-  { ranks, split, cache: Map([]), options, }
+  let cache = if options.cache && options.cache_limit > 0 {
+    let compute = fn(w : String) -> Array[Int32] {
+      let bs = @utf8.encode(w)
+      merge_bytes_with_dropout(ranks, bs, 0UL, 0.0) catch {
+        _ => []
+      }
+    }
+    Some(
+      @stlfn.Memoized::new_lru(capacity=options.cache_limit, compute) catch {
+        _ => raise @refused.Malformed("invalid cache limit", 0)
+      },
+    )
+  } else {
+    None
+  }
+  { ranks, split, cache, options, }
+}
+
+///|
+/// Hit, miss, capacity, and occupancy stats for the bounded LRU word cache.
+pub fn ByteBpe::cache_stats(self : ByteBpe) -> @stlfn.MemoStats? {
+  match self.cache {
+    Some(lru) => Some(lru.stats())
+    None => None
+  }
 }
 
 ///|
@@ -54,34 +79,27 @@ fn ByteBpe::word_into(
     }
     None => ()
   }
-  if self.options.cache {
-    match self.cache.get_from_string(word) {
-      Some(cached) => {
-        for id in cached {
-          ids.push(id)
-        }
-        return
+  let merged = match self.cache {
+    Some(lru) => {
+      let cached = lru.call(word.to_owned())
+      if cached.is_empty() {
+        merge_bytes_with_dropout(self.ranks, bytes, 0UL, 0.0)
+      } else {
+        cached
       }
-      None => ()
     }
-  }
-  // ASCII single-byte fallback check keeps pure ASCII words fast.
-  let merged = if is_all_ascii(bytes) && bytes.length() == 1 {
-    match self.ranks.get(bytes[:]) {
-      Some(id) => [id]
-      None => merge_bytes_with_dropout(self.ranks, bytes, 0UL, 0.0)
-    }
-  } else {
-    merge_bytes_with_dropout(self.ranks, bytes, 0UL, 0.0)
+    None =>
+      if is_all_ascii(bytes) && bytes.length() == 1 {
+        match self.ranks.get(bytes[:]) {
+          Some(id) => [id]
+          None => merge_bytes_with_dropout(self.ranks, bytes, 0UL, 0.0)
+        }
+      } else {
+        merge_bytes_with_dropout(self.ranks, bytes, 0UL, 0.0)
+      }
   }
   for id in merged {
     ids.push(id)
-  }
-  if self.options.cache {
-    if self.cache.length() >= self.options.cache_limit {
-      self.cache.clear()
-    }
-    self.cache.set(word.to_owned(), merged)
   }
 }
 
