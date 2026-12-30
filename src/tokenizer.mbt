@@ -6,30 +6,21 @@ pub using @refused {type Refused}
 
 ///|
 /// What a tokenizer needs from a segmentation algorithm.
-///
-/// The four models this library ships are byte-level byte-pair encoding, the
-/// two sentence-piece models, and the pair-merge model of a `tokenizer.json`
-/// file. A caller with a fifth implements this and gets the whole surface:
-/// text in, tokens out, and the special tokens around them.
 pub(open) trait Model {
-  ///|
   /// The tokens of text that holds no reserved token.
   fn encode(Self, StringView) -> Array[Int32] raise Refused
-  ///|
   /// The bytes a list of tokens stands for.
   fn decode_bytes(Self, Array[Int32]) -> Bytes raise Refused
-  ///|
   /// The text a list of tokens stands for.
   fn decode(Self, Array[Int32]) -> String raise Refused
-  ///|
   /// The bytes one token stands for, when the vocabulary has it.
   fn token_bytes(Self, Int32) -> Bytes?
-  ///|
   /// How many tokens the vocabulary has.
   fn length(Self) -> Int32
-  ///|
   /// Whether this model owns spacing/cleanup for special tokens in its vocab.
   fn owns_special_decode(Self) -> Bool = _
+  /// Optional seeded subword-regularized encoding (BPE-Dropout or Unigram FFBS).
+  fn encode_sample(Self, StringView, UInt64, Double) -> Array[Int32] raise Refused = _
 }
 
 ///|
@@ -38,141 +29,14 @@ impl Model with fn owns_special_decode(_self) {
 }
 
 ///|
-impl Model for @bpe.ByteBpe with fn encode(self, text) {
-  @bpe.ByteBpe::encode(self, text)
+impl Model with fn encode_sample(self, text, _seed, _dropout) {
+  self.encode(text)
 }
 
 ///|
-impl Model for @bpe.ByteBpe with fn decode_bytes(self, ids) {
-  @bpe.ByteBpe::decode_bytes(self, ids)
-}
-
-///|
-impl Model for @bpe.ByteBpe with fn decode(self, ids) {
-  @bpe.ByteBpe::decode(self, ids)
-}
-
-///|
-impl Model for @bpe.ByteBpe with fn token_bytes(self, id) {
-  @bpe.ByteBpe::token_bytes(self, id)
-}
-
-///|
-impl Model for @bpe.ByteBpe with fn length(self) {
-  @bpe.ByteBpe::length(self)
-}
-
-///|
-impl Model for @bpe.WordBpe with fn encode(self, text) {
-  @bpe.WordBpe::encode(self, text)
-}
-
-///|
-impl Model for @bpe.WordBpe with fn decode_bytes(self, ids) {
-  @bpe.WordBpe::decode_bytes(self, ids)
-}
-
-///|
-impl Model for @bpe.WordBpe with fn decode(self, ids) {
-  @bpe.WordBpe::decode(self, ids)
-}
-
-///|
-impl Model for @bpe.WordBpe with fn token_bytes(self, id) {
-  @bpe.WordBpe::token_bytes(self, id)
-}
-
-///|
-impl Model for @bpe.WordBpe with fn length(self) {
-  @bpe.WordBpe::length(self)
-}
-
-///|
-impl Model for @piece.Unigram with fn encode(self, text) {
-  @piece.Unigram::encode(self, text)
-}
-
-///|
-impl Model for @piece.Unigram with fn decode_bytes(self, ids) {
-  @utf8.encode(@piece.Unigram::decode(self, ids))
-}
-
-///|
-impl Model for @piece.Unigram with fn decode(self, ids) {
-  @piece.Unigram::decode(self, ids)
-}
-
-///|
-impl Model for @piece.Unigram with fn token_bytes(self, id) {
-  @piece.Unigram::token_bytes(self, id)
-}
-
-///|
-impl Model for @piece.Unigram with fn length(self) {
-  @piece.Unigram::length(self)
-}
-
-///|
-impl Model for @piece.PieceBpe with fn encode(self, text) {
-  @piece.PieceBpe::encode(self, text)
-}
-
-///|
-impl Model for @piece.PieceBpe with fn decode_bytes(self, ids) {
-  @utf8.encode(@piece.PieceBpe::decode(self, ids))
-}
-
-///|
-impl Model for @piece.PieceBpe with fn decode(self, ids) {
-  @piece.PieceBpe::decode(self, ids)
-}
-
-///|
-impl Model for @piece.PieceBpe with fn token_bytes(self, id) {
-  @piece.PieceBpe::token_bytes(self, id)
-}
-
-///|
-impl Model for @piece.PieceBpe with fn length(self) {
-  @piece.PieceBpe::length(self)
-}
-
-///|
-impl Model for @wordpiece.WordPiece with fn encode(self, text) {
-  @wordpiece.WordPiece::encode(self, text)
-}
-
-///|
-impl Model for @wordpiece.WordPiece with fn decode_bytes(self, ids) {
-  @wordpiece.WordPiece::decode_bytes(self, ids)
-}
-
-///|
-impl Model for @wordpiece.WordPiece with fn decode(self, ids) {
-  @wordpiece.WordPiece::decode(self, ids)
-}
-
-///|
-impl Model for @wordpiece.WordPiece with fn token_bytes(self, id) {
-  @wordpiece.WordPiece::token_bytes(self, id)
-}
-
-///|
-impl Model for @wordpiece.WordPiece with fn length(self) {
-  @wordpiece.WordPiece::length(self)
-}
-
-///|
-impl Model for @wordpiece.WordPiece with fn owns_special_decode(_self) {
-  true
-}
 
 ///|
 /// A tokenizer: a model, the tokens it reserves, and what may happen to them.
-///
-/// Text goes in and tokens come out, and the tokens come back as the same
-/// text, including the bytes that are not text on their own. The vocabulary is
-/// the caller's: this library reads one it is handed and never opens a file.
 pub struct Tokenizer {
   model : &Model
   specials : @special.Table
@@ -203,8 +67,7 @@ pub fn Tokenizer::byte_bpe(
 }
 
 ///|
-/// A tokenizer over a sentence-piece vocabulary that segments by the most
-/// likely sequence of pieces.
+/// A tokenizer over a SentencePiece Unigram vocabulary.
 pub fn Tokenizer::unigram(
   pieces~ : @piece.Pieces,
   normalizer~ : @normalizer.Normalizer = @normalizer.Normalizer::identity(),
@@ -216,8 +79,7 @@ pub fn Tokenizer::unigram(
 }
 
 ///|
-/// A tokenizer over a sentence-piece vocabulary that segments by merging
-/// neighbouring symbols.
+/// A tokenizer over a SentencePiece BPE vocabulary.
 pub fn Tokenizer::piece_bpe(
   pieces~ : @piece.Pieces,
   normalizer~ : @normalizer.Normalizer = @normalizer.Normalizer::identity(),
@@ -255,7 +117,7 @@ pub fn Tokenizer::wordpiece(
 }
 
 ///|
-/// A tokenizer from a sentence-piece model file.
+/// A tokenizer from a SentencePiece `.model` protobuf binary.
 pub fn Tokenizer::of_proto(bytes : Bytes) -> Tokenizer raise Refused {
   let proto = @piece.Proto::of(bytes)
   let trainer = proto.trainer()
@@ -282,83 +144,7 @@ pub fn Tokenizer::of_proto(bytes : Bytes) -> Tokenizer raise Refused {
 }
 
 ///|
-/// The tokens of `cl100k_base`, given the table of ranks that encoding uses.
-pub fn Tokenizer::cl100k(
-  ranks~ : @vocab.Ranks,
-  policy~ : @special.Policy = @special.Allow,
-) -> Tokenizer raise Refused {
-  Tokenizer::byte_bpe(
-    ranks~,
-    split=@split.Cl100k,
-    specials=@special.cl100k_base(),
-    policy~,
-  )
-}
-
-///|
-/// The tokens of `o200k_base`, given the table of ranks that encoding uses.
-pub fn Tokenizer::o200k(
-  ranks~ : @vocab.Ranks,
-  policy~ : @special.Policy = @special.Allow,
-) -> Tokenizer raise Refused {
-  Tokenizer::byte_bpe(
-    ranks~,
-    split=@split.O200k,
-    specials=@special.o200k_base(),
-    policy~,
-  )
-}
-
-///|
-/// The tokens of `r50k_base`, given the table of ranks that encoding uses.
-///
-/// `gpt2` and `p50k_base` are the same split and the same one reserved token
-/// over their own tables, so they read through this constructor too.
-pub fn Tokenizer::r50k(
-  ranks~ : @vocab.Ranks,
-  policy~ : @special.Policy = @special.Allow,
-) -> Tokenizer raise Refused {
-  Tokenizer::byte_bpe(
-    ranks~,
-    split=@split.Gpt2,
-    specials=@special.r50k_base(),
-    policy~,
-  )
-}
-
-///|
-/// The tokens of `o200k_harmony`, given the table of ranks `o200k_base`
-/// publishes: the same split and the same table, with the control words the
-/// harmony chat format writes.
-pub fn Tokenizer::o200k_harmony(
-  ranks~ : @vocab.Ranks,
-  policy~ : @special.Policy = @special.Allow,
-) -> Tokenizer raise Refused {
-  Tokenizer::byte_bpe(
-    ranks~,
-    split=@split.O200k,
-    specials=@special.o200k_harmony(),
-    policy~,
-  )
-}
-
-///|
-/// The tokens of `p50k_edit`, given the table of ranks that encoding uses.
-pub fn Tokenizer::p50k_edit(
-  ranks~ : @vocab.Ranks,
-  policy~ : @special.Policy = @special.Allow,
-) -> Tokenizer raise Refused {
-  Tokenizer::byte_bpe(
-    ranks~,
-    split=@split.Gpt2,
-    specials=@special.p50k_edit(),
-    policy~,
-  )
-}
-
-///|
-/// A tokenizer with a different answer for the text that holds a reserved
-/// token.
+/// Return a tokenizer with an updated special-token policy.
 pub fn Tokenizer::with_policy(
   self : Tokenizer,
   special : @special.Policy,
@@ -367,17 +153,13 @@ pub fn Tokenizer::with_policy(
 }
 
 ///|
-/// What this tokenizer does with the text that holds a reserved token.
+/// Return the active special-token policy.
 pub fn Tokenizer::policy(self : Tokenizer) -> @special.Policy {
   self.policy
 }
 
 ///|
-/// The tokens `text` holds.
-///
-/// `special` overrides the policy this tokenizer was built with, for a caller
-/// that knows this one string came from a model that emits the reserved
-/// spelling itself.
+/// Encode `text` into token IDs respecting `special` policy.
 pub fn Tokenizer::encode(
   self : Tokenizer,
   text : StringView,
@@ -419,7 +201,7 @@ pub fn Tokenizer::encode(
 }
 
 ///|
-/// The tokens of text that holds no reserved token, whatever the policy says.
+/// Encode `text` ignoring all reserved special tokens.
 pub fn Tokenizer::encode_ordinary(
   self : Tokenizer,
   text : StringView,
@@ -428,11 +210,7 @@ pub fn Tokenizer::encode_ordinary(
 }
 
 ///|
-/// How many tokens `text` holds.
-///
-/// This is `encode` with every reserved token recognised, which is the number
-/// a caller budgeting a context window wants: the reserved spellings cost
-/// their one token rather than being taken apart as text.
+/// Count tokens in `text` (defaults to recognizing all reserved special tokens).
 pub fn Tokenizer::count(
   self : Tokenizer,
   text : StringView,
@@ -446,7 +224,7 @@ pub fn Tokenizer::count(
 }
 
 ///|
-/// The bytes a list of tokens stands for.
+/// Decode `ids` back to raw bytes.
 pub fn Tokenizer::decode_bytes(
   self : Tokenizer,
   ids : Array[Int32],
@@ -487,8 +265,7 @@ pub fn Tokenizer::decode_bytes(
 }
 
 ///|
-/// The text a list of tokens stands for, with U+FFFD standing in for the byte
-/// sequences that are not text.
+/// Decode `ids` to UTF-8 text (lossy replacement for incomplete byte sequences).
 pub fn Tokenizer::decode(
   self : Tokenizer,
   ids : Array[Int32],
@@ -498,7 +275,8 @@ pub fn Tokenizer::decode(
 }
 
 ///|
-/// The bytes one token stands for.
+/// Return the byte spelling of token `id`, checking specials first.
+#alias("_[_]")
 pub fn Tokenizer::token_bytes(self : Tokenizer, id : Int32) -> Bytes? {
   match self.specials.text(id) {
     Some(text) => Some(@utf8.encode(text))

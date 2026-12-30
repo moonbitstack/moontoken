@@ -5,14 +5,10 @@
 /// How a token's spelling turns back into text.
 #derive(Eq)
 pub(all) enum Decoding {
-  ///
-  /// The spelling is the byte-level alphabet, so every character stands for
-  /// one byte of the original.
+  /// The spelling is the byte-level alphabet, so every character stands for one byte.
   Alphabet
-  ///
   /// The spelling uses U+2581 where the text had a space.
   Marker
-  ///
   /// The spelling is the text.
   Plain
 }
@@ -22,12 +18,6 @@ pub extend Decoding with Eq::{equal, not_equal}
 
 ///|
 /// A model that merges neighbouring tokens in the order a list of rules gives.
-///
-/// This is the model a `tokenizer.json` file describes: a vocabulary of
-/// spellings, a list of merges, and the order they were learned in. It differs
-/// from a byte-level table in that the order is a list rather than a rank, and
-/// in that a character the vocabulary lacks is a hole rather than an
-/// impossibility.
 pub struct WordBpe {
   vocab : Map[String, Int32]
   text_of : Map[Int32, String]
@@ -49,20 +39,16 @@ pub struct WordBpe {
 ///|
 /// Settings of a word-level byte-pair model.
 pub(all) struct WordOptions {
-  ///
   /// The id of the token that stands in for a character the vocabulary lacks.
   unk_id : Int32
-  ///
   /// Whether a character the vocabulary lacks is spelled out as bytes.
   byte_fallback : Bool
-  ///
   /// Whether a token chooses the whole word over the merges that would cut it.
   ignore_merges : Bool
 }
 
 ///|
-/// The settings a word-level model starts with: no unknown id, no byte
-/// fallback, and merges taken even when a whole word is in the vocabulary.
+/// Default word-level BPE options.
 pub let word_options : WordOptions = {
   unk_id: -1,
   byte_fallback: false,
@@ -70,12 +56,7 @@ pub let word_options : WordOptions = {
 }
 
 ///|
-/// The alphabet the byte-level version of this model writes its vocabulary in:
-/// one character per byte, indexed by the byte.
-///
-/// The bytes that are printable in Latin-1 keep their own character and the
-/// rest are laid out over the code points above U+0100, so that a token never
-/// holds a control character or half of a character.
+/// The byte-level GPT-2 alphabet mapping each byte to a printable character.
 pub fn byte_alphabet() -> Array[Char] {
   let alphabet : Array[Char] = Array::make(256, ' ')
   let mut extra = 0
@@ -95,10 +76,6 @@ pub fn byte_alphabet() -> Array[Char] {
 
 ///|
 /// Builds a model from a vocabulary and the merges between its tokens.
-///
-/// `merges` are pairs of spellings in the order the trainer learned them; a
-/// merge whose sides are not both in the vocabulary is refused, because the
-/// result would be a rule that can never fire.
 pub fn WordBpe::new(
   vocab~ : Array[(String, Int32)],
   merges~ : Array[(String, String)],
@@ -119,10 +96,8 @@ pub fn WordBpe::new(
     by_text.set(text, id)
     text_of.set(id, text)
     let single = text[:].to_array()
-    if single.length() == 1 {
-      if !chars.contains(single[0]) {
-        chars.set(single[0], id)
-      }
+    if single.length() == 1 && !chars.contains(single[0]) {
+      chars.set(single[0], id)
     }
     if id + 1 > size {
       size = id + 1
@@ -160,11 +135,12 @@ pub fn WordBpe::new(
   }
   let byte_ids : Array[Int32] = Array::make(256, -1)
   if options.byte_fallback {
+    let hex = "0123456789ABCDEF"
     for b = 0; b < 256; b = b + 1 {
-      let high = (b >> 4) & 15
-      let low = b & 15
-      let hex = "0123456789ABCDEF"
-      let text = "<0x" + hex[high].to_string() + hex[low].to_string() + ">"
+      let text = "<0x" +
+        hex[(b >> 4) & 15].to_string() +
+        hex[b & 15].to_string() +
+        ">"
       match by_text.get(text) {
         Some(id) => byte_ids[b] = id
         None =>
@@ -214,12 +190,6 @@ pub fn WordBpe::token_bytes(self : WordBpe, id : Int32) -> Bytes? {
 }
 
 ///|
-/// The tokens of one word, before the merges.
-///
-/// A character the vocabulary has no token for is spelled out in bytes when the
-/// model has a byte fallback, and stands in as the unknown token when it has
-/// one. A model with neither has nothing to say about that character, which is
-/// the one case where encoding fails on text that is otherwise fine.
 fn WordBpe::word_ids(
   self : WordBpe,
   word : Bytes,
@@ -253,8 +223,6 @@ fn WordBpe::word_ids(
 }
 
 ///|
-/// The token for one byte: the byte spelling when the model has one, and the
-/// unknown token otherwise.
 fn WordBpe::id_for_byte(
   self : WordBpe,
   b : Int32,
@@ -269,7 +237,6 @@ fn WordBpe::id_for_byte(
 }
 
 ///|
-/// The unknown token, which a model is allowed not to have.
 fn WordBpe::unknown(self : WordBpe) -> Int32 raise @refused.Refused {
   if self.unk_id < 0 {
     raise @refused.Absent(
@@ -280,66 +247,25 @@ fn WordBpe::unknown(self : WordBpe) -> Int32 raise @refused.Refused {
 }
 
 ///|
-/// The tokens of one word, after the merges.
 fn WordBpe::merged(
   self : WordBpe,
   word : Bytes,
+  seed : UInt64,
+  dropout : Double,
 ) -> Array[Int32] raise @refused.Refused {
-  if self.ignore_merges {
+  if self.ignore_merges && dropout <= 0.0 {
     match self.vocab.get(@utf8.decode_lossy(word[:])) {
       Some(id) => return [id]
       None => ()
     }
   }
-  let mut ids = self.word_ids(word)
-  while ids.length() > 1 {
-    let mut best = -1
-    let mut best_rank = -1
-    for i = 0; i + 1 < ids.length(); i = i + 1 {
-      let rank = match self.merges.get(ids[i]) {
-        Some(inner) => inner.get(ids[i + 1])
-        None => None
-      }
-      match rank {
-        Some(rank) =>
-          if best_rank < 0 || rank < best_rank {
-            best_rank = rank
-            best = i
-          }
-        None => ()
-      }
-    }
-    if best < 0 {
-      break
-    }
-    let joined = self.results[best_rank]
-    let left = ids[best]
-    let right = ids[best + 1]
-    let next : Array[Int32] = []
-    let mut i = 0
-    while i < ids.length() {
-      if i + 1 < ids.length() && ids[i] == left && ids[i + 1] == right {
-        next.push(joined)
-        i = i + 2
-      } else {
-        next.push(ids[i])
-        i = i + 1
-      }
-    }
-    ids = next
+  let raw = self.word_ids(word)
+  let ids = merge_token_ids(raw, self.merges, self.results, seed, dropout)
+  if self.fuse_unk {
+    fuse_unk_ids(ids, self.unk_id)
+  } else {
+    ids
   }
-  if self.fuse_unk && self.unk_id >= 0 {
-    let fused : Array[Int32] = []
-    for id in ids {
-      if id != self.unk_id ||
-        fused.is_empty() ||
-        fused[fused.length() - 1] != self.unk_id {
-        fused.push(id)
-      }
-    }
-    ids = fused
-  }
-  ids
 }
 
 ///|
@@ -350,9 +276,33 @@ pub fn WordBpe::encode(
 ) -> Array[Int32] raise @refused.Refused {
   let out : Array[Int32] = []
   for word in self.split.pieces(self.normalizer.apply(text)) {
-    for id in self.merged(@utf8.encode(word)) {
+    for id in self.merged(@utf8.encode(word), 0UL, 0.0) {
       out.push(id)
     }
+  }
+  out
+}
+
+///|
+/// Deterministic *BPE-Dropout* encoding inside the merge loop.
+/// With `dropout <= 0.0`, matches `encode(text)`.
+pub fn WordBpe::encode_dropout(
+  self : WordBpe,
+  text : StringView,
+  seed~ : UInt64 = 42UL,
+  dropout~ : Double = 0.1,
+) -> Array[Int32] raise @refused.Refused {
+  if dropout <= 0.0 {
+    return self.encode(text)
+  }
+  let out : Array[Int32] = []
+  let mut idx = 0UL
+  for word in self.split.pieces(self.normalizer.apply(text)) {
+    let word_seed = seed ^ (idx * 0x9E3779B97F4A7C15UL)
+    for id in self.merged(@utf8.encode(word), word_seed, dropout) {
+      out.push(id)
+    }
+    idx += 1UL
   }
   out
 }
@@ -363,7 +313,7 @@ pub fn WordBpe::encode_word(
   self : WordBpe,
   word : StringView,
 ) -> Array[Int32] raise @refused.Refused {
-  self.merged(@utf8.encode(word))
+  self.merged(@utf8.encode(word), 0UL, 0.0)
 }
 
 ///|
@@ -418,7 +368,7 @@ pub fn WordBpe::decode(
 }
 
 ///|
-/// The tokens of `text`, cut by the pre-tokenizer the file named.
+/// How many tokens the vocabulary has.
 pub fn WordBpe::size(self : WordBpe) -> Int32 {
   self.vocab.length()
 }

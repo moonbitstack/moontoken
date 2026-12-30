@@ -14,10 +14,27 @@ import {
 }
 
 // Values
+pub fn char_to_token(Array[TokenSpan], Int32) -> Int32?
+
+pub let default_config : EncodeConfig
+
+pub fn token_to_chars(Array[TokenSpan], Int32) -> (Int32, Int32)?
 
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct EncodeConfig {
+  cache : Bool?
+  cache_limit : Int32?
+  dropout : Double?
+  seed : UInt64?
+  max_len : Int32?
+  pad_id : Int32?
+}
+pub fn EncodeConfig::merge(Self, Self) -> Self
+pub fn EncodeConfig::to_bpe_options(Self) -> @bpe.Options
+
 #derive(Eq, @debug.Debug)
 pub(all) struct EncodedBatch {
   input_ids : Array[Array[Int32]]
@@ -75,6 +92,7 @@ pub fn Tokenizer::decode(Self, Array[Int32], reserved? : Bool) -> String raise @
 pub fn Tokenizer::decode_bytes(Self, Array[Int32], reserved? : Bool) -> Bytes raise @refused.Refused
 pub fn Tokenizer::encode(Self, StringView, special? : @special.Policy) -> Array[Int32] raise @refused.Refused
 pub fn Tokenizer::encode_batch(Self, Array[StringView], max_len? : Int32, pad_id? : Int32, trunc_side? : Side, pad_side? : Side, special? : @special.Policy) -> EncodedBatch raise @refused.Refused
+pub fn Tokenizer::encode_healed(Self, StringView, backtrack? : Int32, special? : @special.Policy) -> @bpe.HealedPrompt raise @refused.Refused
 pub fn Tokenizer::encode_ordinary(Self, StringView) -> Array[Int32] raise @refused.Refused
 pub fn Tokenizer::encode_sample(Self, StringView, seed? : UInt64, dropout? : Double, special? : @special.Policy) -> Array[Int32] raise @refused.Refused
 pub fn Tokenizer::encode_spans(Self, StringView, special? : @special.Policy) -> Array[TokenSpan] raise @refused.Refused
@@ -84,13 +102,15 @@ pub fn Tokenizer::new(model~ : &Model, specials? : @special.Table, policy? : @sp
 pub fn Tokenizer::o200k(ranks~ : @vocab.Ranks, policy? : @special.Policy) -> Self raise @refused.Refused
 pub fn Tokenizer::o200k_harmony(ranks~ : @vocab.Ranks, policy? : @special.Policy) -> Self raise @refused.Refused
 pub fn Tokenizer::of(@json.Json) -> Self raise @refused.Refused
-pub fn Tokenizer::of_gguf_meta(tokens~ : Array[String], scores? : Array[Float], unk_id? : Int32, byte_fallback? : Bool, model_kind? : String, bos? : Int32?, eos? : Int32?) -> Self raise @refused.Refused
+pub fn Tokenizer::of_gguf_meta(tokens~ : Array[String], scores? : Array[Float], unk_id? : Int32, byte_fallback? : Bool, model_kind? : String, bos? : Int32?, eos? : Int32?, merges? : Array[String], pre? : String) -> Self raise @refused.Refused
 pub fn Tokenizer::of_proto(Bytes) -> Self raise @refused.Refused
 pub fn Tokenizer::p50k_edit(ranks~ : @vocab.Ranks, policy? : @special.Policy) -> Self raise @refused.Refused
 pub fn Tokenizer::parse(StringView) -> Self raise @refused.Refused
 pub fn Tokenizer::piece_bpe(pieces~ : @piece.Pieces, normalizer? : @normalizer.Normalizer, user_defined? : Array[Bytes], specials? : @special.Table, policy? : @special.Policy) -> Self
 pub fn Tokenizer::policy(Self) -> @special.Policy
 pub fn Tokenizer::r50k(ranks~ : @vocab.Ranks, policy? : @special.Policy) -> Self raise @refused.Refused
+pub fn Tokenizer::to_json(Self) -> @json.Json
+#alias("_[_]")
 pub fn Tokenizer::token_bytes(Self, Int32) -> Bytes?
 pub fn Tokenizer::unigram(pieces~ : @piece.Pieces, normalizer? : @normalizer.Normalizer, specials? : @special.Table, policy? : @special.Policy) -> Self
 pub fn Tokenizer::with_policy(Self, @special.Policy) -> Self
@@ -107,4 +127,5 @@ pub(open) trait Model {
   fn token_bytes(Self, Int32) -> Bytes?
   fn length(Self) -> Int32
   fn owns_special_decode(Self) -> Bool = _
+  fn encode_sample(Self, StringView, UInt64, Double) -> Array[Int32] raise @refused.Refused = _
 }

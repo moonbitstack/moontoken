@@ -1,0 +1,48 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/moontoken/train"
+
+import {
+  "moonbitstack/moontoken/bpe",
+  "moonbitstack/moontoken/piece",
+  "moonbitstack/moontoken/refused",
+  "moonbitstack/moontoken/split",
+  "moonbitstack/moontoken/wordpiece",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct BpeTrainer {
+  vocab_size : Int32
+  min_frequency : Int32
+  special_tokens : Array[String]
+  unk_token : String
+}
+pub fn BpeTrainer::new(vocab_size? : Int32, min_frequency? : Int32, special_tokens? : Array[String], unk_token? : String) -> Self
+pub fn BpeTrainer::train(Self, Array[StringView], split? : @split.Split) -> @bpe.WordBpe raise @refused.Refused
+
+pub struct UnigramTrainer {
+  vocab_size : Int32
+  shrinking_factor : Double
+  max_piece_length : Int32
+  unk_token : String
+  special_tokens : Array[String]
+}
+pub fn UnigramTrainer::new(vocab_size? : Int32, shrinking_factor? : Double, max_piece_length? : Int32, unk_token? : String, special_tokens? : Array[String]) -> Self
+pub fn UnigramTrainer::train(Self, Array[StringView], em_iters? : Int32) -> @piece.Unigram raise @refused.Refused
+
+pub struct WordPieceTrainer {
+  vocab_size : Int32
+  min_frequency : Int32
+  continuing_subword_prefix : String
+  unk_token : String
+  special_tokens : Array[String]
+}
+pub fn WordPieceTrainer::new(vocab_size? : Int32, min_frequency? : Int32, continuing_subword_prefix? : String, unk_token? : String, special_tokens? : Array[String]) -> Self
+pub fn WordPieceTrainer::train(Self, Array[StringView], split? : @split.Split) -> @wordpiece.WordPiece raise @refused.Refused
+
+// Type aliases
+
+// Traits

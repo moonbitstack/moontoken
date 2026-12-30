@@ -4,7 +4,21 @@ package "moonbitstack/moontoken/laws"
 // Values
 pub fn advance_span(Int32, Int32, Int32) -> Int32
 
+pub fn bitset_bit_pos_bound(Int32) -> Int32
+
+pub fn bitset_word_index_safe(Int32, Int32) -> Int32
+
+pub fn heal_backtrack_bound(Int32, Int32) -> Int32
+
+pub fn lattice_strictly_increasing(Int32, Int32, Int32) -> Int32
+
 pub fn safe_token_id(Int32, Int32, Int32) -> Int32
+
+pub fn span_monotonic(Int32, Int32, Int32) -> Int32
+
+pub fn stream_pending_bound(Int32, Int32) -> Int32
+
+pub fn trunc_len_bound(Int32, Int32) -> Int32
 
 pub fn valid_max_chars(Int32) -> Int32
 

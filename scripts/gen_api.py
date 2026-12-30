@@ -26,17 +26,22 @@ PACKAGES = [
     (
         "moonbitstack/moontoken/bpe",
         "src/bpe",
-        "Byte-pair merging: the byte-level model over a rank table, and the word-level one a tokenizer.json names.",
+        "Byte-pair merging: the byte-level model over a rank table, the word-level one a tokenizer.json names, BPE-Dropout, and Token Healing.",
+    ),
+    (
+        "moonbitstack/moontoken/chat",
+        "src/chat",
+        "Pure Jinja2-subset chat template compiler and evaluator with tool calling, thinking tags, and major model presets.",
     ),
     (
         "moonbitstack/moontoken/normalizer",
         "src/normalizer",
-        "The rule table a SentencePiece model carries, and the operations a tokenizer.json lists.",
+        "The rule table a SentencePiece model carries, Unicode normalization chains with StripAccents, and byte-offset alignment.",
     ),
     (
         "moonbitstack/moontoken/piece",
         "src/piece",
-        "The SentencePiece model file: its pieces, both trainer types, and the trie it compiles to.",
+        "The SentencePiece model file: its pieces, Unigram Viterbi/FFBS, PieceBpe, and the trie it compiles to.",
     ),
     (
         "moonbitstack/moontoken/refused",
@@ -51,12 +56,17 @@ PACKAGES = [
     (
         "moonbitstack/moontoken/split",
         "src/split",
-        "The pre-tokenizers of the published encodings, written as scanners, and the split a caller can compose.",
+        "The pre-tokenizers of the published encodings, written as linear scanners, and the split a caller can compose.",
+    ),
+    (
+        "moonbitstack/moontoken/train",
+        "src/train",
+        "Deterministic in-memory BPE, WordPiece, and Unigram EM vocabulary trainers.",
     ),
     (
         "moonbitstack/moontoken/vocab",
         "src/vocab",
-        "A rank table: from the base64 text a model publishes, from pairs, or empty and filled by hand.",
+        "Rank tables, packed 64-bit TokenBitset masks, VocabTrie prefix trees, and adaptive FSM MaskCompiler.",
     ),
 ]
 

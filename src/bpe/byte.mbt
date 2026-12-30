@@ -4,27 +4,18 @@
 ///|
 /// Settings that change the work rather than the result.
 pub(all) struct Options {
-  ///
-  /// Remember the tokens of the words already seen. A tokenizer sees the same
-  /// words over and over, so the table pays for itself on the second
-  /// occurrence, and it never changes a result.
+  /// Remember the tokens of the words already seen.
   cache : Bool
-  ///
-  /// How many words to remember before dropping the whole table. Roughly the
-  /// size at which a page of text repeats itself.
+  /// Maximum number of words remembered before clearing the cache.
   cache_limit : Int32
 }
 
 ///|
-/// The settings a tokenizer starts with: the cache on, at 16384 words.
+/// Default ByteBpe options: cache on, bounded at 16384 words.
 pub let options : Options = { cache: true, cache_limit: 1 << 14, }
 
 ///|
-/// A byte-level byte-pair encoder: text is cut into words, each word is taken
-/// as UTF-8 bytes, and the merge table turns those bytes into tokens.
-///
-/// Every byte has a token of its own, which is what makes the encoding total:
-/// any text, valid or not, has an encoding of at least one token per byte.
+/// A byte-level byte-pair encoder with ASCII fast path and optional BPE-Dropout.
 pub struct ByteBpe {
   ranks : @vocab.Ranks
   split : @split.Split
@@ -34,10 +25,6 @@ pub struct ByteBpe {
 
 ///|
 /// Builds an encoder over a table of ranks.
-///
-/// Raises when a single byte has no token, because such a table cannot encode
-/// text that happens to contain that byte, and finding out mid-sentence is
-/// worse than finding out here.
 pub fn ByteBpe::new(
   ranks~ : @vocab.Ranks,
   split~ : @split.Split,
@@ -51,90 +38,6 @@ pub fn ByteBpe::new(
 }
 
 ///|
-/// The rank of the bytes between two offsets, or -1 when no merge produced
-/// them.
-fn ByteBpe::rank_between(
-  self : ByteBpe,
-  bytes : Bytes,
-  start : Int32,
-  stop : Int32,
-) -> Int32 {
-  match self.ranks.get(bytes[start:stop]) {
-    Some(rank) => rank
-    None => -1
-  }
-}
-
-///|
-/// The token of one span of a word. A span is either one byte, or a run the
-/// merge table joined, so a rank is always there; a missing one would mean the
-/// table contradicts itself.
-fn ByteBpe::id_of_span(
-  self : ByteBpe,
-  bytes : Bytes,
-  start : Int32,
-  stop : Int32,
-) -> Int32 raise @refused.Refused {
-  match self.ranks.get(bytes[start:stop]) {
-    Some(rank) => rank
-    None => raise @refused.Malformed("a span has no token", start)
-  }
-}
-
-///|
-/// Merges the word into tokens, lowest rank first, which is the order the
-/// trainer performed the merges in and therefore the only order that rebuilds
-/// the intended segmentation.
-fn ByteBpe::merge(
-  self : ByteBpe,
-  bytes : Bytes,
-) -> Array[Int32] raise @refused.Refused {
-  let n = bytes.length()
-  let starts : Array[Int32] = []
-  let pair : Array[Int32] = []
-  for i = 0; i < n; i = i + 1 {
-    starts.push(i)
-    pair.push(if i + 1 < n { self.rank_between(bytes, i, i + 2) } else { -1 })
-  }
-  starts.push(n)
-  pair.push(-1)
-  let mut count = n + 1
-  while count > 2 {
-    let mut best = -1
-    let mut at = -1
-    for k = 0; k < count - 1; k = k + 1 {
-      let rank = pair[k]
-      if rank >= 0 && (best < 0 || rank < best) {
-        best = rank
-        at = k
-      }
-    }
-    if at < 0 {
-      break
-    }
-    ignore(starts.remove(at + 1))
-    ignore(pair.remove(at + 1))
-    count = count - 1
-    // Only the two pairs that touched the merge can have changed.
-    if at > 0 {
-      pair[at - 1] = self.rank_between(bytes, starts[at - 1], starts[at + 1])
-    }
-    if at <= count - 3 {
-      pair[at] = self.rank_between(bytes, starts[at], starts[at + 2])
-    } else {
-      pair[at] = -1
-    }
-  }
-  let ids : Array[Int32] = []
-  for k = 0; k < count - 1; k = k + 1 {
-    ids.push(self.id_of_span(bytes, starts[k], starts[k + 1]))
-  }
-  ids
-}
-
-///|
-/// The tokens of one word, from the table when it is there and from the merge
-/// otherwise.
 fn ByteBpe::word_into(
   self : ByteBpe,
   word : StringView,
@@ -162,7 +65,15 @@ fn ByteBpe::word_into(
       None => ()
     }
   }
-  let merged = self.merge(bytes)
+  // ASCII single-byte fallback check keeps pure ASCII words fast.
+  let merged = if is_all_ascii(bytes) && bytes.length() == 1 {
+    match self.ranks.get(bytes[:]) {
+      Some(id) => [id]
+      None => merge_bytes_with_dropout(self.ranks, bytes, 0UL, 0.0)
+    }
+  } else {
+    merge_bytes_with_dropout(self.ranks, bytes, 0UL, 0.0)
+  }
   for id in merged {
     ids.push(id)
   }
@@ -183,6 +94,34 @@ pub fn ByteBpe::encode(
   let ids : Array[Int32] = []
   for word in self.split.pieces(text) {
     self.word_into(word, ids)
+  }
+  ids
+}
+
+///|
+/// Deterministic *BPE-Dropout* encoding inside the merge loop.
+/// With `dropout <= 0.0`, matches `encode(text)`.
+pub fn ByteBpe::encode_dropout(
+  self : ByteBpe,
+  text : StringView,
+  seed~ : UInt64 = 42UL,
+  dropout~ : Double = 0.1,
+) -> Array[Int32] raise @refused.Refused {
+  if dropout <= 0.0 {
+    return self.encode(text)
+  }
+  let ids : Array[Int32] = []
+  let mut idx = 0UL
+  for word in self.split.pieces(text) {
+    if word.is_empty() {
+      continue
+    }
+    let bytes = @utf8.encode(word)
+    let word_seed = seed ^ (idx * 0x9E3779B97F4A7C15UL)
+    for id in merge_bytes_with_dropout(self.ranks, bytes, word_seed, dropout) {
+      ids.push(id)
+    }
+    idx += 1UL
   }
   ids
 }
@@ -212,9 +151,6 @@ pub fn ByteBpe::token_bytes(self : ByteBpe, id : Int32) -> Bytes? {
 
 ///|
 /// The bytes a list of tokens stands for.
-///
-/// The result need not be valid UTF-8: a caller that cut a character in half
-/// gets the two halves back, which is what makes re-encoding exact.
 pub fn ByteBpe::decode_bytes(
   self : ByteBpe,
   ids : ArrayView[Int32],
@@ -233,8 +169,7 @@ pub fn ByteBpe::decode_bytes(
 }
 
 ///|
-/// The text a list of tokens stands for, with U+FFFD standing in for the byte
-/// sequences that are not text.
+/// The text a list of tokens stands for, with U+FFFD standing in for invalid UTF-8.
 pub fn ByteBpe::decode(
   self : ByteBpe,
   ids : ArrayView[Int32],

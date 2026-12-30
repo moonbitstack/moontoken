@@ -22,14 +22,19 @@ pub(all) enum Split {
   O200k
   Llama3
   Qwen2
+  Qwen3
   DeepSeek
+  Gemma
   Whitespace
   Metaspace
+  ByteLevel(Bool)
+  Punctuation
   Digits(Digits)
   Bert
   Sequence(Array[Split])
 }
 pub fn Split::pieces(Self, StringView) -> Array[StringView]
+pub fn Split::spans(Self, StringView) -> Array[(StringView, Int32, Int32)]
 
 // Type aliases
 

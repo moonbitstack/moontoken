@@ -32,6 +32,9 @@ pub(all) enum Stage {
   /// Unicode lower case.
   Lowercase
   ///
+  /// Strip Unicode nonspacing combining marks (`Mn`, accents/diacritics).
+  StripAccents
+  ///
   /// Put this text in front.
   Prepend(String)
   ///
@@ -114,10 +117,6 @@ pub fn Normalizer::chain(stages : Array[Stage]) -> Normalizer {
 
 ///|
 /// The rule table of a model file.
-///
-/// `user_defined` are the symbols the caller reserved: the normaliser hands
-/// them through untouched, so that a piece spelled the way the caller wrote it
-/// stays findable.
 pub fn Normalizer::rule(
   spec~ : Spec,
   user_defined~ : Array[Bytes] = [],
@@ -171,8 +170,7 @@ fn Normalizer::entry(self : Normalizer, at : Int32) -> BytesView {
 }
 
 ///|
-/// The next chunk of the input and how many bytes it used: a reserved symbol,
-/// a rule match, or one code point.
+/// The next chunk of the input and how many bytes it used.
 fn Normalizer::prefix(
   self : Normalizer,
   input : Bytes,
@@ -207,87 +205,24 @@ fn Normalizer::prefix(
 }
 
 ///|
-/// The normalised bytes.
-fn Normalizer::apply_rule(
-  self : Normalizer,
-  input : Bytes,
-) -> Bytes raise @refused.Refused {
-  let out : Array[Byte] = []
-  if input.length() == 0 {
-    return b""
+/// Check whether a code point is a Unicode nonspacing combining mark (`Mn`).
+fn is_combining_accent(c : Char) -> Bool {
+  match @ucd.category(c) {
+    Mn => true
+    _ => false
   }
-  let spaces : Bytes = if self.escape_whitespaces {
-    b"\xE2\x96\x81"
-  } else {
-    b" "
-  }
-  let mut at = 0
-  if self.remove_extra_whitespaces {
-    while at < input.length() {
-      let (chunk, width) = self.prefix(input, at)
-      if chunk.length() != 1 || chunk[0] != b' ' {
-        break
-      }
-      at = at + width
+}
+
+///|
+/// Strip Unicode nonspacing combining marks (`Mn`) from `text`.
+fn strip_accents(text : String) -> String {
+  let out = StringBuilder()
+  for c in text {
+    if !is_combining_accent(c) {
+      out.write_char(c)
     }
   }
-  if at >= input.length() {
-    return b""
-  }
-  if !self.treat_whitespace_as_suffix && self.add_dummy_prefix {
-    for i = 0; i < spaces.length(); i = i + 1 {
-      out.push(spaces[i])
-    }
-  }
-  let mut previous_was_space = self.remove_extra_whitespaces
-  while at < input.length() {
-    let (chunk, width) = self.prefix(input, at)
-    let mut from = 0
-    if previous_was_space {
-      while from < chunk.length() && chunk[from] == b' ' {
-        from = from + 1
-      }
-    }
-    if from < chunk.length() {
-      for i = from; i < chunk.length(); i = i + 1 {
-        if chunk[i] == b' ' {
-          for k = 0; k < spaces.length(); k = k + 1 {
-            out.push(spaces[k])
-          }
-        } else {
-          out.push(chunk[i])
-        }
-      }
-      previous_was_space = chunk[chunk.length() - 1] == b' '
-    }
-    at = at + width
-    if !self.remove_extra_whitespaces {
-      previous_was_space = false
-    }
-  }
-  if self.remove_extra_whitespaces {
-    while out.length() >= spaces.length() {
-      let mut tail = true
-      for i = 0; i < spaces.length(); i = i + 1 {
-        if out[out.length() - spaces.length() + i] != spaces[i] {
-          tail = false
-          break
-        }
-      }
-      if !tail {
-        break
-      }
-      for i = 0; i < spaces.length(); i = i + 1 {
-        ignore(out.pop())
-      }
-    }
-  }
-  if self.treat_whitespace_as_suffix && self.add_dummy_prefix {
-    for i = 0; i < spaces.length(); i = i + 1 {
-      out.push(spaces[i])
-    }
-  }
-  Bytes::from_array(out)
+  out.to_string()
 }
 
 ///|
@@ -315,6 +250,7 @@ fn apply_stage(stage : Stage, text : String) -> String {
     Nfkc => @normalize.normalize(@normalize.NFKC, text[:])
     Nfkd => @normalize.normalize(@normalize.NFKD, text[:])
     Lowercase => @ucd.lower(text[:])
+    StripAccents => strip_accents(text)
     Prepend(prefix) => prefix + text
     Pad(prefix) => if text.has_prefix(prefix[:]) { text } else { prefix + text }
     Replace(from, to) => text.replace_all(old=from[:], new=to[:])
@@ -326,12 +262,6 @@ fn apply_stage(stage : Stage, text : String) -> String {
 ///|
 /// Whether a word-break marker at the very front of the text stands for a space
 /// the text does not have, rather than one it does.
-///
-/// A model that adds a leading space puts a marker there on the way in, and
-/// taking it off again on the way out is what makes the round trip exact. A
-/// model that also drops runs of whitespace keeps taking them off until the
-/// text has a character in it, because everything it saw at the front was
-/// whitespace it meant to discard.
 pub fn Normalizer::strips_leading_marker(self : Normalizer) -> Bool {
   match self.mode {
     Identity => false
@@ -367,13 +297,52 @@ pub fn Normalizer::apply(
 ) -> String raise @refused.Refused {
   match self.mode {
     Identity => text.to_owned()
-    Rule => @utf8.decode_lossy(self.apply_rule(@utf8.encode(text)))
+    Rule => @utf8.decode_lossy(self.apply_rule_aligned(@utf8.encode(text)).0)
     Chain => {
       let mut current = text.to_owned()
       for stage in self.stages {
         current = apply_stage(stage, current)
       }
       current
+    }
+  }
+}
+
+///|
+/// Apply normalization and return both the normalized text and a byte-offset
+/// alignment mapping normalized UTF-8 bytes back to `text`.
+pub fn Normalizer::apply_aligned(
+  self : Normalizer,
+  text : StringView,
+) -> (String, NormAlignment) raise @refused.Refused {
+  let raw = @utf8.encode(text)
+  match self.mode {
+    Identity => (text.to_owned(), NormAlignment::identity(raw.length()))
+    Rule => {
+      let (norm_bytes, align) = self.apply_rule_aligned(raw)
+      (@utf8.decode_lossy(norm_bytes[:]), align)
+    }
+    Chain => {
+      let mut current = text.to_owned()
+      for stage in self.stages {
+        current = apply_stage(stage, current)
+      }
+      let norm_bytes = @utf8.encode(current[:])
+      let n = norm_bytes.length()
+      let m = raw.length()
+      if n == m {
+        return (current, NormAlignment::identity(m))
+      }
+      let starts : Array[Int32] = Array::make(n, 0)
+      let ends : Array[Int32] = Array::make(n, 0)
+      // Proportional monotonic fallback when multi-stage Unicode chain changes length.
+      for i = 0; i < n; i = i + 1 {
+        let s = if n > 0 { i * m / n } else { 0 }
+        let e = if n > 0 { ((i + 1) * m + n - 1) / n } else { 0 }
+        starts[i] = s
+        ends[i] = if e > m { m } else if e <= s && m > 0 { s + 1 } else { e }
+      }
+      (current, { src_start: starts, src_end: ends, src_len: m, })
     }
   }
 }

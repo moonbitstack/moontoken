@@ -11,6 +11,8 @@ import {
 // Values
 pub fn byte_alphabet() -> Array[Char]
 
+pub fn heal_prefix(Array[Int32], (Int32) -> Bytes?, backtrack? : Int32) -> HealedPrompt
+
 pub let options : Options
 
 pub let word_options : WordOptions
@@ -27,6 +29,7 @@ pub struct ByteBpe {
 pub fn ByteBpe::decode(Self, ArrayView[Int32]) -> String raise @refused.Refused
 pub fn ByteBpe::decode_bytes(Self, ArrayView[Int32]) -> Bytes raise @refused.Refused
 pub fn ByteBpe::encode(Self, StringView) -> Array[Int32] raise @refused.Refused
+pub fn ByteBpe::encode_dropout(Self, StringView, seed? : UInt64, dropout? : Double) -> Array[Int32] raise @refused.Refused
 pub fn ByteBpe::encode_word(Self, StringView) -> Array[Int32] raise @refused.Refused
 pub fn ByteBpe::length(Self) -> Int32
 pub fn ByteBpe::new(ranks~ : @vocab.Ranks, split~ : @split.Split, options? : Options) -> Self raise @refused.Refused
@@ -40,6 +43,12 @@ pub(all) enum Decoding {
 }
 pub fn Decoding::equal(Self, Self) -> Bool
 pub fn Decoding::not_equal(Self, Self) -> Bool
+
+pub(all) struct HealedPrompt {
+  committed : Array[Int32]
+  tail_prefix : Bytes
+  backtrack : Int32
+}
 
 pub(all) struct Options {
   cache : Bool
@@ -66,6 +75,7 @@ pub struct WordBpe {
 pub fn WordBpe::decode(Self, ArrayView[Int32]) -> String raise @refused.Refused
 pub fn WordBpe::decode_bytes(Self, ArrayView[Int32]) -> Bytes raise @refused.Refused
 pub fn WordBpe::encode(Self, StringView) -> Array[Int32] raise @refused.Refused
+pub fn WordBpe::encode_dropout(Self, StringView, seed? : UInt64, dropout? : Double) -> Array[Int32] raise @refused.Refused
 pub fn WordBpe::encode_word(Self, StringView) -> Array[Int32] raise @refused.Refused
 pub fn WordBpe::length(Self) -> Int32
 pub fn WordBpe::new(vocab~ : Array[(String, Int32)], merges~ : Array[(String, String)], options? : WordOptions, decoding? : Decoding, normalizer? : @normalizer.Normalizer, split? : @split.Split) -> Self raise @refused.Refused

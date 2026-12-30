@@ -112,6 +112,8 @@ pub fn Unigram::encode(Self, StringView) -> Array[Int32] raise @refused.Refused
 pub fn Unigram::length(Self) -> Int32
 pub fn Unigram::new(pieces~ : Pieces, normalizer? : @normalizer.Normalizer) -> Self
 pub fn Unigram::pieces(Self) -> Pieces
+pub fn Unigram::sample_encode(Self, StringView, seed? : UInt64, alpha? : Double) -> Array[Int32] raise @refused.Refused
+pub fn Unigram::score_path(Self, Array[Span]) -> Double
 pub fn Unigram::token_bytes(Self, Int32) -> Bytes?
 
 // Type aliases

@@ -5,6 +5,7 @@ import {
   "moonbitstack/moonvar/leb128",
   "moonbitstack/moonvar/fixed",
   "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/math",
 }
 
 import {

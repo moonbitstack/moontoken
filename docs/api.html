@@ -46,6 +46,7 @@ document.documentElement.dataset.theme=p;
       <div class="h">Packages</div>
       <div class="group"><b>moontoken</b>
 <a href="#moontoken-re-exported">Re-exported</a>
+<a href="#moontoken-encodeconfig">EncodeConfig</a>
 <a href="#moontoken-encodedbatch">EncodedBatch</a>
 <a href="#moontoken-postprocessor">PostProcessor</a>
 <a href="#moontoken-side">Side</a>
@@ -54,18 +55,33 @@ document.documentElement.dataset.theme=p;
 <a href="#moontoken-tokenspan">TokenSpan</a>
 <a href="#moontoken-tokenizer">Tokenizer</a>
 <a href="#moontoken-model">Model</a>
+<a href="#moontoken-functions">Functions</a>
+<a href="#moontoken-values">Values</a>
 </div>
 <div class="group"><b>moontoken/bpe</b>
 <a href="#bpe-bytebpe">ByteBpe</a>
 <a href="#bpe-decoding">Decoding</a>
+<a href="#bpe-healedprompt">HealedPrompt</a>
 <a href="#bpe-options">Options</a>
 <a href="#bpe-wordbpe">WordBpe</a>
 <a href="#bpe-wordoptions">WordOptions</a>
 <a href="#bpe-functions">Functions</a>
 <a href="#bpe-values">Values</a>
 </div>
+<div class="group"><b>moontoken/chat</b>
+<a href="#chat-chatmsg">ChatMsg</a>
+<a href="#chat-chatoptions">ChatOptions</a>
+<a href="#chat-chattemplate">ChatTemplate</a>
+<a href="#chat-expr">Expr</a>
+<a href="#chat-node">Node</a>
+<a href="#chat-value">Value</a>
+<a href="#chat-templatefilter">TemplateFilter</a>
+<a href="#chat-functions">Functions</a>
+<a href="#chat-values">Values</a>
+</div>
 <div class="group"><b>moontoken/normalizer</b>
 <a href="#normalizer-mode">Mode</a>
+<a href="#normalizer-normalignment">NormAlignment</a>
 <a href="#normalizer-normalizer">Normalizer</a>
 <a href="#normalizer-spec">Spec</a>
 <a href="#normalizer-stage">Stage</a>
@@ -98,8 +114,16 @@ document.documentElement.dataset.theme=p;
 <a href="#split-functions">Functions</a>
 <a href="#split-values">Values</a>
 </div>
+<div class="group"><b>moontoken/train</b>
+<a href="#train-bpetrainer">BpeTrainer</a>
+<a href="#train-unigramtrainer">UnigramTrainer</a>
+<a href="#train-wordpiecetrainer">WordPieceTrainer</a>
+</div>
 <div class="group"><b>moontoken/vocab</b>
+<a href="#vocab-adaptivetokenmask">AdaptiveTokenMask</a>
+<a href="#vocab-maskcompiler">MaskCompiler</a>
 <a href="#vocab-ranks">Ranks</a>
+<a href="#vocab-tokenbitset">TokenBitset</a>
 <a href="#vocab-vocabtrie">VocabTrie</a>
 </div>
     </nav>
@@ -110,6 +134,19 @@ document.documentElement.dataset.theme=p;
 <h3 id="moontoken-re-exported">Re-exported</h3>
 <p>Reachable from this package as well; each type is documented in the package it comes from.</p>
 <pre class="sig"><code>pub using @refused {type Refused}</code></pre>
+<article id="moontoken-encodeconfig"><h3><span class="kind">struct</span> EncodeConfig</h3>
+<p>Three-layer encoding configuration (<code>Preset &lt; Config &lt; Flat</code>).</p>
+<pre class="sig"><code>pub(all) struct EncodeConfig {
+  cache : Bool?
+  cache_limit : Int32?
+  dropout : Double?
+  seed : UInt64?
+  max_len : Int32?
+  pad_id : Int32?
+}</code></pre>
+<div class="member" id="moontoken-encodeconfig-merge"><pre class="sig"><code>pub fn EncodeConfig::merge(Self, Self) -&gt; Self</code></pre><p>Merge two <code>EncodeConfig</code> layers where fields set in <code>override_cfg</code> win.</p></div>
+<div class="member" id="moontoken-encodeconfig-to-bpe-options"><pre class="sig"><code>pub fn EncodeConfig::to_bpe_options(Self) -&gt; @bpe.Options</code></pre><p>Resolve <code>EncodeConfig</code> into <code>@bpe.Options</code>.</p></div>
+</article>
 <article id="moontoken-encodedbatch"><h3><span class="kind">struct</span> EncodedBatch</h3>
 <p>Padded token batch with aligned <code>attention_mask</code> produced by <code>Tokenizer::encode_batch</code>.</p>
 <pre class="sig"><code>pub(all) struct EncodedBatch {
@@ -143,7 +180,7 @@ document.documentElement.dataset.theme=p;
 }</code></pre>
 <div class="member" id="moontoken-streamdecoder-flush"><pre class="sig"><code>pub fn StreamDecoder::flush(Self) -&gt; String</code></pre><p>Flush any remaining buffered bytes at end-of-stream.</p></div>
 <div class="member" id="moontoken-streamdecoder-new"><pre class="sig"><code>pub fn StreamDecoder::new(Tokenizer) -&gt; Self</code></pre><p>Create a <code>StreamDecoder</code> backed by <code>tokenizer</code>.</p></div>
-<div class="member" id="moontoken-streamdecoder-pending-len"><pre class="sig"><code>pub fn StreamDecoder::pending_len(Self) -&gt; Int32</code></pre><p>Return the number of currently buffered incomplete UTF-8 lead/continuation bytes (always <code>&lt;= 3</code>).</p></div>
+<div class="member" id="moontoken-streamdecoder-pending-len"><pre class="sig"><code>pub fn StreamDecoder::pending_len(Self) -&gt; Int32</code></pre><p>Return the number of currently buffered incomplete UTF-8 bytes (always <code>&lt;= 3</code>).</p></div>
 <div class="member" id="moontoken-streamdecoder-push"><pre class="sig"><code>pub fn StreamDecoder::push(Self, Int32) -&gt; String</code></pre><p>Push one generated <code>token_id</code> and return all newly completed valid UTF-8 characters.</p></div>
 </article>
 <article id="moontoken-templateitem"><h3><span class="kind">enum</span> TemplateItem</h3>
@@ -155,7 +192,7 @@ document.documentElement.dataset.theme=p;
 <dl class="fields"><dt><code>Sequence</code></dt><dd><p>Insert the encoded token IDs of segment <code>seg_id</code> (<code>0</code> = primary, <code>1</code> = pair).</p></dd><dt><code>Special</code></dt><dd><p>Insert a reserved special token with spelling <code>token</code> and ID <code>id</code>.</p></dd></dl>
 </article>
 <article id="moontoken-tokenspan"><h3><span class="kind">struct</span> TokenSpan</h3>
-<p>Token ID paired with its UTF-8 byte offset span <code>[start, end)</code> inside the source string.</p>
+<p>Token ID paired with its monotonic UTF-8 byte offset span <code>[start, end)</code> in the source string.</p>
 <pre class="sig"><code>pub(all) struct TokenSpan {
   id : Int32
   start : Int32
@@ -164,7 +201,7 @@ document.documentElement.dataset.theme=p;
 }</code></pre>
 </article>
 <article id="moontoken-tokenizer"><h3><span class="kind">struct</span> Tokenizer</h3>
-<p>A tokenizer: a model, the tokens it reserves, and what may happen to them.  Text goes in and tokens come out, and the tokens come back as the same text, including the bytes that are not text on their own. The vocabulary is the caller&#x27;s: this library reads one it is handed and never opens a file.</p>
+<p>A tokenizer: a model, the tokens it reserves, and what may happen to them.</p>
 <pre class="sig"><code>pub struct Tokenizer {
   model : &amp;Model
   specials : @special.Table
@@ -172,34 +209,36 @@ document.documentElement.dataset.theme=p;
 }</code></pre>
 <div class="member" id="moontoken-tokenizer-byte-bpe"><pre class="sig"><code>pub fn Tokenizer::byte_bpe(ranks~ : @vocab.Ranks, split~ : @split.Split, specials? : @special.Table, policy? : @special.Policy, options? : @bpe.Options) -&gt; Self raise @refused.Refused</code></pre><p>A tokenizer over a byte-level byte-pair table.</p></div>
 <div class="member" id="moontoken-tokenizer-cl100k"><pre class="sig"><code>pub fn Tokenizer::cl100k(ranks~ : @vocab.Ranks, policy? : @special.Policy) -&gt; Self raise @refused.Refused</code></pre><p>The tokens of <code>cl100k_base</code>, given the table of ranks that encoding uses.</p></div>
-<div class="member" id="moontoken-tokenizer-count"><pre class="sig"><code>pub fn Tokenizer::count(Self, StringView, special? : @special.Policy) -&gt; Int32 raise @refused.Refused</code></pre><p>How many tokens <code>text</code> holds.  This is <code>encode</code> with every reserved token recognised, which is the number a caller budgeting a context window wants: the reserved spellings cost their one token rather than being taken apart as text.</p></div>
-<div class="member" id="moontoken-tokenizer-decode"><pre class="sig"><code>pub fn Tokenizer::decode(Self, Array[Int32], reserved? : Bool) -&gt; String raise @refused.Refused</code></pre><p>The text a list of tokens stands for, with U+FFFD standing in for the byte sequences that are not text.</p></div>
-<div class="member" id="moontoken-tokenizer-decode-bytes"><pre class="sig"><code>pub fn Tokenizer::decode_bytes(Self, Array[Int32], reserved? : Bool) -&gt; Bytes raise @refused.Refused</code></pre><p>The bytes a list of tokens stands for.</p></div>
-<div class="member" id="moontoken-tokenizer-encode"><pre class="sig"><code>pub fn Tokenizer::encode(Self, StringView, special? : @special.Policy) -&gt; Array[Int32] raise @refused.Refused</code></pre><p>The tokens <code>text</code> holds.  <code>special</code> overrides the policy this tokenizer was built with, for a caller that knows this one string came from a model that emits the reserved spelling itself.</p></div>
+<div class="member" id="moontoken-tokenizer-count"><pre class="sig"><code>pub fn Tokenizer::count(Self, StringView, special? : @special.Policy) -&gt; Int32 raise @refused.Refused</code></pre><p>Count tokens in <code>text</code> (defaults to recognizing all reserved special tokens).</p></div>
+<div class="member" id="moontoken-tokenizer-decode"><pre class="sig"><code>pub fn Tokenizer::decode(Self, Array[Int32], reserved? : Bool) -&gt; String raise @refused.Refused</code></pre><p>Decode <code>ids</code> to UTF-8 text (lossy replacement for incomplete byte sequences).</p></div>
+<div class="member" id="moontoken-tokenizer-decode-bytes"><pre class="sig"><code>pub fn Tokenizer::decode_bytes(Self, Array[Int32], reserved? : Bool) -&gt; Bytes raise @refused.Refused</code></pre><p>Decode <code>ids</code> back to raw bytes.</p></div>
+<div class="member" id="moontoken-tokenizer-encode"><pre class="sig"><code>pub fn Tokenizer::encode(Self, StringView, special? : @special.Policy) -&gt; Array[Int32] raise @refused.Refused</code></pre><p>Encode <code>text</code> into token IDs respecting <code>special</code> policy.</p></div>
 <div class="member" id="moontoken-tokenizer-encode-batch"><pre class="sig"><code>pub fn Tokenizer::encode_batch(Self, Array[StringView], max_len? : Int32, pad_id? : Int32, trunc_side? : Side, pad_side? : Side, special? : @special.Policy) -&gt; EncodedBatch raise @refused.Refused</code></pre><p>Encode a batch of strings with optional truncation and left/right padding.</p></div>
-<div class="member" id="moontoken-tokenizer-encode-ordinary"><pre class="sig"><code>pub fn Tokenizer::encode_ordinary(Self, StringView) -&gt; Array[Int32] raise @refused.Refused</code></pre><p>The tokens of text that holds no reserved token, whatever the policy says.</p></div>
-<div class="member" id="moontoken-tokenizer-encode-sample"><pre class="sig"><code>pub fn Tokenizer::encode_sample(Self, StringView, seed? : UInt64, dropout? : Double, special? : @special.Policy) -&gt; Array[Int32] raise @refused.Refused</code></pre><p>Deterministic seeded subword-regularized encoding (<code>BPE-Dropout</code> / random boundary perturbation). With <code>dropout = 0.0</code>, output matches <code>encode(text, special?)</code>.</p></div>
-<div class="member" id="moontoken-tokenizer-encode-spans"><pre class="sig"><code>pub fn Tokenizer::encode_spans(Self, StringView, special? : @special.Policy) -&gt; Array[TokenSpan] raise @refused.Refused</code></pre><p>Encode <code>text</code> and return monotonic non-overlapping UTF-8 byte spans <code>[start, end)</code> per token.</p></div>
+<div class="member" id="moontoken-tokenizer-encode-healed"><pre class="sig"><code>pub fn Tokenizer::encode_healed(Self, StringView, backtrack? : Int32, special? : @special.Policy) -&gt; @bpe.HealedPrompt raise @refused.Refused</code></pre><p>Prompt-boundary *Token Healing*: encode <code>text</code> and backtrack up to <code>backtrack</code> trailing tokens into <code>tail_prefix</code> bytes for prefix-constrained continuation.</p></div>
+<div class="member" id="moontoken-tokenizer-encode-ordinary"><pre class="sig"><code>pub fn Tokenizer::encode_ordinary(Self, StringView) -&gt; Array[Int32] raise @refused.Refused</code></pre><p>Encode <code>text</code> ignoring all reserved special tokens.</p></div>
+<div class="member" id="moontoken-tokenizer-encode-sample"><pre class="sig"><code>pub fn Tokenizer::encode_sample(Self, StringView, seed? : UInt64, dropout? : Double, special? : @special.Policy) -&gt; Array[Int32] raise @refused.Refused</code></pre><p>Deterministic seeded subword-regularized encoding (true BPE-Dropout / Unigram FFBS).</p></div>
+<div class="member" id="moontoken-tokenizer-encode-spans"><pre class="sig"><code>pub fn Tokenizer::encode_spans(Self, StringView, special? : @special.Policy) -&gt; Array[TokenSpan] raise @refused.Refused</code></pre><p>Encode <code>text</code> and return monotonic non-overlapping UTF-8 byte spans <code>[start, end)</code> clamped to <code>text</code>.</p></div>
 <div class="member" id="moontoken-tokenizer-encode-with-template"><pre class="sig"><code>pub fn Tokenizer::encode_with_template(Self, StringView, PostProcessor, pair_text? : StringView, special? : @special.Policy) -&gt; Array[Int32] raise @refused.Refused</code></pre><p>Encode <code>text</code> (and optional <code>pair_text</code>) and apply <code>post</code> template processing.</p></div>
 <div class="member" id="moontoken-tokenizer-length"><pre class="sig"><code>pub fn Tokenizer::length(Self) -&gt; Int32</code></pre><p>How many tokens the vocabulary has, reserved ones not counted.</p></div>
 <div class="member" id="moontoken-tokenizer-new"><pre class="sig"><code>pub fn Tokenizer::new(model~ : &amp;Model, specials? : @special.Table, policy? : @special.Policy) -&gt; Self</code></pre><p>A tokenizer over any model.</p></div>
 <div class="member" id="moontoken-tokenizer-o200k"><pre class="sig"><code>pub fn Tokenizer::o200k(ranks~ : @vocab.Ranks, policy? : @special.Policy) -&gt; Self raise @refused.Refused</code></pre><p>The tokens of <code>o200k_base</code>, given the table of ranks that encoding uses.</p></div>
-<div class="member" id="moontoken-tokenizer-o200k-harmony"><pre class="sig"><code>pub fn Tokenizer::o200k_harmony(ranks~ : @vocab.Ranks, policy? : @special.Policy) -&gt; Self raise @refused.Refused</code></pre><p>The tokens of <code>o200k_harmony</code>, given the table of ranks <code>o200k_base</code> publishes: the same split and the same table, with the control words the harmony chat format writes.</p></div>
-<div class="member" id="moontoken-tokenizer-of"><pre class="sig"><code>pub fn Tokenizer::of(@json.Json) -&gt; Self raise @refused.Refused</code></pre><p>A tokenizer from the <code>tokenizer.json</code> a model distribution ships.  The file describes a vocabulary, the merges over it, the normalisation, the cut, and the tokens the model reserves. Everything in it that this reader does not implement is refused by name rather than approximated.</p></div>
-<div class="member" id="moontoken-tokenizer-of-gguf-meta"><pre class="sig"><code>pub fn Tokenizer::of_gguf_meta(tokens~ : Array[String], scores? : Array[Float], unk_id? : Int32, byte_fallback? : Bool, model_kind? : String, bos? : Int32?, eos? : Int32?) -&gt; Self raise @refused.Refused</code></pre><p>Build a tokenizer directly from GGUF embedded vocabulary metadata arrays without round-tripping through intermediate JSON.</p></div>
-<div class="member" id="moontoken-tokenizer-of-proto"><pre class="sig"><code>pub fn Tokenizer::of_proto(Bytes) -&gt; Self raise @refused.Refused</code></pre><p>A tokenizer from a sentence-piece model file.</p></div>
+<div class="member" id="moontoken-tokenizer-o200k-harmony"><pre class="sig"><code>pub fn Tokenizer::o200k_harmony(ranks~ : @vocab.Ranks, policy? : @special.Policy) -&gt; Self raise @refused.Refused</code></pre><p>The tokens of <code>o200k_harmony</code> over the <code>o200k_base</code> rank table.</p></div>
+<div class="member" id="moontoken-tokenizer-of"><pre class="sig"><code>pub fn Tokenizer::of(@json.Json) -&gt; Self raise @refused.Refused</code></pre><p>A tokenizer from the <code>tokenizer.json</code> a model distribution ships.</p></div>
+<div class="member" id="moontoken-tokenizer-of-gguf-meta"><pre class="sig"><code>pub fn Tokenizer::of_gguf_meta(tokens~ : Array[String], scores? : Array[Float], unk_id? : Int32, byte_fallback? : Bool, model_kind? : String, bos? : Int32?, eos? : Int32?, merges? : Array[String], pre? : String) -&gt; Self raise @refused.Refused</code></pre><p>Build a tokenizer directly from GGUF embedded vocabulary metadata arrays with true dispatch on <code>model_kind</code> (<code>&quot;llama&quot;</code> / <code>&quot;unigram&quot;</code>, <code>&quot;gpt2&quot;</code> / <code>&quot;bpe&quot;</code>, <code>&quot;bert&quot;</code> / <code>&quot;wordpiece&quot;</code>), registering <code>bos</code> and <code>eos</code> as reserved specials.</p></div>
+<div class="member" id="moontoken-tokenizer-of-proto"><pre class="sig"><code>pub fn Tokenizer::of_proto(Bytes) -&gt; Self raise @refused.Refused</code></pre><p>A tokenizer from a SentencePiece <code>.model</code> protobuf binary.</p></div>
 <div class="member" id="moontoken-tokenizer-p50k-edit"><pre class="sig"><code>pub fn Tokenizer::p50k_edit(ranks~ : @vocab.Ranks, policy? : @special.Policy) -&gt; Self raise @refused.Refused</code></pre><p>The tokens of <code>p50k_edit</code>, given the table of ranks that encoding uses.</p></div>
-<div class="member" id="moontoken-tokenizer-parse"><pre class="sig"><code>pub fn Tokenizer::parse(StringView) -&gt; Self raise @refused.Refused</code></pre><p>A tokenizer from the text of a <code>tokenizer.json</code> file.  The text is read as strict RFC 8259: a trailing comma, a comment or a control character inside a string is refused where it is, rather than being quietly accepted and changing what the vocabulary ends up holding.</p></div>
-<div class="member" id="moontoken-tokenizer-piece-bpe"><pre class="sig"><code>pub fn Tokenizer::piece_bpe(pieces~ : @piece.Pieces, normalizer? : @normalizer.Normalizer, user_defined? : Array[Bytes], specials? : @special.Table, policy? : @special.Policy) -&gt; Self</code></pre><p>A tokenizer over a sentence-piece vocabulary that segments by merging neighbouring symbols.</p></div>
-<div class="member" id="moontoken-tokenizer-policy"><pre class="sig"><code>pub fn Tokenizer::policy(Self) -&gt; @special.Policy</code></pre><p>What this tokenizer does with the text that holds a reserved token.</p></div>
-<div class="member" id="moontoken-tokenizer-r50k"><pre class="sig"><code>pub fn Tokenizer::r50k(ranks~ : @vocab.Ranks, policy? : @special.Policy) -&gt; Self raise @refused.Refused</code></pre><p>The tokens of <code>r50k_base</code>, given the table of ranks that encoding uses.  <code>gpt2</code> and <code>p50k_base</code> are the same split and the same one reserved token over their own tables, so they read through this constructor too.</p></div>
-<div class="member" id="moontoken-tokenizer-token-bytes"><pre class="sig"><code>pub fn Tokenizer::token_bytes(Self, Int32) -&gt; Bytes?</code></pre><p>The bytes one token stands for.</p></div>
-<div class="member" id="moontoken-tokenizer-unigram"><pre class="sig"><code>pub fn Tokenizer::unigram(pieces~ : @piece.Pieces, normalizer? : @normalizer.Normalizer, specials? : @special.Table, policy? : @special.Policy) -&gt; Self</code></pre><p>A tokenizer over a sentence-piece vocabulary that segments by the most likely sequence of pieces.</p></div>
-<div class="member" id="moontoken-tokenizer-with-policy"><pre class="sig"><code>pub fn Tokenizer::with_policy(Self, @special.Policy) -&gt; Self</code></pre><p>A tokenizer with a different answer for the text that holds a reserved token.</p></div>
+<div class="member" id="moontoken-tokenizer-parse"><pre class="sig"><code>pub fn Tokenizer::parse(StringView) -&gt; Self raise @refused.Refused</code></pre><p>A tokenizer from the text of a <code>tokenizer.json</code> file (strict RFC 8259).</p></div>
+<div class="member" id="moontoken-tokenizer-piece-bpe"><pre class="sig"><code>pub fn Tokenizer::piece_bpe(pieces~ : @piece.Pieces, normalizer? : @normalizer.Normalizer, user_defined? : Array[Bytes], specials? : @special.Table, policy? : @special.Policy) -&gt; Self</code></pre><p>A tokenizer over a SentencePiece BPE vocabulary.</p></div>
+<div class="member" id="moontoken-tokenizer-policy"><pre class="sig"><code>pub fn Tokenizer::policy(Self) -&gt; @special.Policy</code></pre><p>Return the active special-token policy.</p></div>
+<div class="member" id="moontoken-tokenizer-r50k"><pre class="sig"><code>pub fn Tokenizer::r50k(ranks~ : @vocab.Ranks, policy? : @special.Policy) -&gt; Self raise @refused.Refused</code></pre><p>The tokens of <code>r50k_base</code> (also used by <code>gpt2</code> and <code>p50k_base</code>).</p></div>
+<div class="member" id="moontoken-tokenizer-to-json"><pre class="sig"><code>pub fn Tokenizer::to_json(Self) -&gt; @json.Json</code></pre><p>Export a tokenizer&#x27;s vocabulary and reserved <code>added_tokens</code> deterministically as a <code>tokenizer.json</code>-compatible <code>Json</code> value.</p></div>
+<div class="member" id="moontoken-tokenizer-token-bytes"><pre class="sig"><code>pub fn Tokenizer::token_bytes(Self, Int32) -&gt; Bytes?</code></pre><p>Return the byte spelling of token <code>id</code>, checking specials first.</p></div>
+<div class="member" id="moontoken-tokenizer-unigram"><pre class="sig"><code>pub fn Tokenizer::unigram(pieces~ : @piece.Pieces, normalizer? : @normalizer.Normalizer, specials? : @special.Table, policy? : @special.Policy) -&gt; Self</code></pre><p>A tokenizer over a SentencePiece Unigram vocabulary.</p></div>
+<div class="member" id="moontoken-tokenizer-with-policy"><pre class="sig"><code>pub fn Tokenizer::with_policy(Self, @special.Policy) -&gt; Self</code></pre><p>Return a tokenizer with an updated special-token policy.</p></div>
 <div class="member" id="moontoken-tokenizer-wordpiece"><pre class="sig"><code>pub fn Tokenizer::wordpiece(vocab~ : Map[String, Int32], unk_token? : String, continuing_subword_prefix? : String, max_input_chars_per_word? : Int32, split? : @split.Split, normalizer? : @normalizer.Normalizer, cleanup? : Bool, specials? : @special.Table, policy? : @special.Policy) -&gt; Self raise @refused.Refused</code></pre><p>A tokenizer over a WordPiece vocabulary (BERT-style greedy longest match).</p></div>
 </article>
 <article id="moontoken-model"><h3><span class="kind">trait</span> Model</h3>
-<p>What a tokenizer needs from a segmentation algorithm.  The four models this library ships are byte-level byte-pair encoding, the two sentence-piece models, and the pair-merge model of a <code>tokenizer.json</code> file. A caller with a fifth implements this and gets the whole surface: text in, tokens out, and the special tokens around them.</p>
+<p>What a tokenizer needs from a segmentation algorithm.</p>
 <pre class="sig"><code>pub(open) trait Model {
   fn encode(Self, StringView) -&gt; Array[Int32] raise @refused.Refused
   fn decode_bytes(Self, Array[Int32]) -&gt; Bytes raise @refused.Refused
@@ -207,25 +246,32 @@ document.documentElement.dataset.theme=p;
   fn token_bytes(Self, Int32) -&gt; Bytes?
   fn length(Self) -&gt; Int32
   fn owns_special_decode(Self) -&gt; Bool = _
+  fn encode_sample(Self, StringView, UInt64, Double) -&gt; Array[Int32] raise @refused.Refused = _
 }</code></pre>
-<dl class="fields"><dt><code>decode</code></dt><dd><p>The text a list of tokens stands for.</p></dd><dt><code>decode_bytes</code></dt><dd><p>The bytes a list of tokens stands for.</p></dd><dt><code>encode</code></dt><dd><p>The tokens of text that holds no reserved token.</p></dd><dt><code>length</code></dt><dd><p>How many tokens the vocabulary has.</p></dd><dt><code>owns_special_decode</code></dt><dd><p>Whether this model owns spacing/cleanup for special tokens in its vocab.</p></dd><dt><code>token_bytes</code></dt><dd><p>The bytes one token stands for, when the vocabulary has it.</p></dd></dl>
+<dl class="fields"><dt><code>decode</code></dt><dd><p>The text a list of tokens stands for.</p></dd><dt><code>decode_bytes</code></dt><dd><p>The bytes a list of tokens stands for.</p></dd><dt><code>encode</code></dt><dd><p>The tokens of text that holds no reserved token.</p></dd><dt><code>encode_sample</code></dt><dd><p>Optional seeded subword-regularized encoding (BPE-Dropout or Unigram FFBS).</p></dd><dt><code>length</code></dt><dd><p>How many tokens the vocabulary has.</p></dd><dt><code>owns_special_decode</code></dt><dd><p>Whether this model owns spacing/cleanup for special tokens in its vocab.</p></dd><dt><code>token_bytes</code></dt><dd><p>The bytes one token stands for, when the vocabulary has it.</p></dd></dl>
 </article>
+<h3 id="moontoken-functions">Functions</h3>
+<div class="member" id="moontoken-char-to-token"><pre class="sig"><code>pub fn char_to_token(Array[TokenSpan], Int32) -&gt; Int32?</code></pre><p>Return the index of the token span containing UTF-8 byte offset <code>byte_pos</code>.</p></div>
+<div class="member" id="moontoken-token-to-chars"><pre class="sig"><code>pub fn token_to_chars(Array[TokenSpan], Int32) -&gt; (Int32, Int32)?</code></pre><p>Return the <code>(start, end)</code> UTF-8 byte range covered by token index <code>idx</code>.</p></div>
+<h3 id="moontoken-values">Values</h3>
+<div class="member" id="moontoken-default-config"><pre class="sig"><code>pub let default_config : EncodeConfig</code></pre><p>Default preset <code>EncodeConfig</code> (caching on, limit 16384, deterministic).</p></div>
 </section>
-<section id="bpe-top"><h2>moontoken/bpe</h2><p>Byte-pair merging: the byte-level model over a rank table, and the word-level one a tokenizer.json names.</p>
+<section id="bpe-top"><h2>moontoken/bpe</h2><p>Byte-pair merging: the byte-level model over a rank table, the word-level one a tokenizer.json names, BPE-Dropout, and Token Healing.</p>
 <article id="bpe-bytebpe"><h3><span class="kind">struct</span> ByteBpe</h3>
-<p>A byte-level byte-pair encoder: text is cut into words, each word is taken as UTF-8 bytes, and the merge table turns those bytes into tokens.  Every byte has a token of its own, which is what makes the encoding total: any text, valid or not, has an encoding of at least one token per byte.</p>
+<p>A byte-level byte-pair encoder with ASCII fast path and optional BPE-Dropout.</p>
 <pre class="sig"><code>pub struct ByteBpe {
   ranks : @vocab.Ranks
   split : @split.Split
   cache : Map[String, Array[Int32]]
   options : Options
 }</code></pre>
-<div class="member" id="bpe-bytebpe-decode"><pre class="sig"><code>pub fn ByteBpe::decode(Self, ArrayView[Int32]) -&gt; String raise @refused.Refused</code></pre><p>The text a list of tokens stands for, with U+FFFD standing in for the byte sequences that are not text.</p></div>
-<div class="member" id="bpe-bytebpe-decode-bytes"><pre class="sig"><code>pub fn ByteBpe::decode_bytes(Self, ArrayView[Int32]) -&gt; Bytes raise @refused.Refused</code></pre><p>The bytes a list of tokens stands for.  The result need not be valid UTF-8: a caller that cut a character in half gets the two halves back, which is what makes re-encoding exact.</p></div>
+<div class="member" id="bpe-bytebpe-decode"><pre class="sig"><code>pub fn ByteBpe::decode(Self, ArrayView[Int32]) -&gt; String raise @refused.Refused</code></pre><p>The text a list of tokens stands for, with U+FFFD standing in for invalid UTF-8.</p></div>
+<div class="member" id="bpe-bytebpe-decode-bytes"><pre class="sig"><code>pub fn ByteBpe::decode_bytes(Self, ArrayView[Int32]) -&gt; Bytes raise @refused.Refused</code></pre><p>The bytes a list of tokens stands for.</p></div>
 <div class="member" id="bpe-bytebpe-encode"><pre class="sig"><code>pub fn ByteBpe::encode(Self, StringView) -&gt; Array[Int32] raise @refused.Refused</code></pre><p>The tokens of <code>text</code>.</p></div>
+<div class="member" id="bpe-bytebpe-encode-dropout"><pre class="sig"><code>pub fn ByteBpe::encode_dropout(Self, StringView, seed? : UInt64, dropout? : Double) -&gt; Array[Int32] raise @refused.Refused</code></pre><p>Deterministic *BPE-Dropout* encoding inside the merge loop. With <code>dropout &lt;= 0.0</code>, matches <code>encode(text)</code>.</p></div>
 <div class="member" id="bpe-bytebpe-encode-word"><pre class="sig"><code>pub fn ByteBpe::encode_word(Self, StringView) -&gt; Array[Int32] raise @refused.Refused</code></pre><p>The tokens of one word, without cutting it first.</p></div>
 <div class="member" id="bpe-bytebpe-length"><pre class="sig"><code>pub fn ByteBpe::length(Self) -&gt; Int32</code></pre><p>How many tokens the vocabulary has.</p></div>
-<div class="member" id="bpe-bytebpe-new"><pre class="sig"><code>pub fn ByteBpe::new(ranks~ : @vocab.Ranks, split~ : @split.Split, options? : Options) -&gt; Self raise @refused.Refused</code></pre><p>Builds an encoder over a table of ranks.  Raises when a single byte has no token, because such a table cannot encode text that happens to contain that byte, and finding out mid-sentence is worse than finding out here.</p></div>
+<div class="member" id="bpe-bytebpe-new"><pre class="sig"><code>pub fn ByteBpe::new(ranks~ : @vocab.Ranks, split~ : @split.Split, options? : Options) -&gt; Self raise @refused.Refused</code></pre><p>Builds an encoder over a table of ranks.</p></div>
 <div class="member" id="bpe-bytebpe-token-bytes"><pre class="sig"><code>pub fn ByteBpe::token_bytes(Self, Int32) -&gt; Bytes?</code></pre><p>The bytes one token stands for.</p></div>
 </article>
 <article id="bpe-decoding"><h3><span class="kind">enum</span> Decoding</h3>
@@ -235,7 +281,15 @@ document.documentElement.dataset.theme=p;
   Marker
   Plain
 }</code></pre>
-<dl class="fields"><dt><code>Alphabet</code></dt><dd><p> The spelling is the byte-level alphabet, so every character stands for one byte of the original.</p></dd><dt><code>Marker</code></dt><dd><p> The spelling uses U+2581 where the text had a space.</p></dd><dt><code>Plain</code></dt><dd><p> The spelling is the text.</p></dd></dl>
+<dl class="fields"><dt><code>Alphabet</code></dt><dd><p>The spelling is the byte-level alphabet, so every character stands for one byte.</p></dd><dt><code>Marker</code></dt><dd><p>The spelling uses U+2581 where the text had a space.</p></dd><dt><code>Plain</code></dt><dd><p>The spelling is the text.</p></dd></dl>
+</article>
+<article id="bpe-healedprompt"><h3><span class="kind">struct</span> HealedPrompt</h3>
+<p>Result of prompt-boundary *Token Healing* (<code>heal_prefix</code>).  The last <code>backtrack</code> tokens of the encoded prompt are rolled back into <code>tail_prefix</code> bytes so the first generated token can be constrained to start with <code>tail_prefix</code> via <code>VocabTrie::prefix_walk</code>.</p>
+<pre class="sig"><code>pub(all) struct HealedPrompt {
+  committed : Array[Int32]
+  tail_prefix : Bytes
+  backtrack : Int32
+}</code></pre>
 </article>
 <article id="bpe-options"><h3><span class="kind">struct</span> Options</h3>
 <p>Settings that change the work rather than the result.</p>
@@ -243,10 +297,10 @@ document.documentElement.dataset.theme=p;
   cache : Bool
   cache_limit : Int32
 }</code></pre>
-<dl class="fields"><dt><code>cache</code></dt><dd><p> Remember the tokens of the words already seen. A tokenizer sees the same words over and over, so the table pays for itself on the second occurrence, and it never changes a result.</p></dd><dt><code>cache_limit</code></dt><dd><p> How many words to remember before dropping the whole table. Roughly the size at which a page of text repeats itself.</p></dd></dl>
+<dl class="fields"><dt><code>cache</code></dt><dd><p>Remember the tokens of the words already seen.</p></dd><dt><code>cache_limit</code></dt><dd><p>Maximum number of words remembered before clearing the cache.</p></dd></dl>
 </article>
 <article id="bpe-wordbpe"><h3><span class="kind">struct</span> WordBpe</h3>
-<p>A model that merges neighbouring tokens in the order a list of rules gives.  This is the model a <code>tokenizer.json</code> file describes: a vocabulary of spellings, a list of merges, and the order they were learned in. It differs from a byte-level table in that the order is a list rather than a rank, and in that a character the vocabulary lacks is a hole rather than an impossibility.</p>
+<p>A model that merges neighbouring tokens in the order a list of rules gives.</p>
 <pre class="sig"><code>pub struct WordBpe {
   vocab : Map[String, Int32]
   text_of : Map[Int32, String]
@@ -267,10 +321,11 @@ document.documentElement.dataset.theme=p;
 <div class="member" id="bpe-wordbpe-decode"><pre class="sig"><code>pub fn WordBpe::decode(Self, ArrayView[Int32]) -&gt; String raise @refused.Refused</code></pre><p>The text a list of tokens stands for.</p></div>
 <div class="member" id="bpe-wordbpe-decode-bytes"><pre class="sig"><code>pub fn WordBpe::decode_bytes(Self, ArrayView[Int32]) -&gt; Bytes raise @refused.Refused</code></pre><p>The bytes a list of tokens stands for.</p></div>
 <div class="member" id="bpe-wordbpe-encode"><pre class="sig"><code>pub fn WordBpe::encode(Self, StringView) -&gt; Array[Int32] raise @refused.Refused</code></pre><p>The tokens of <code>text</code>.</p></div>
+<div class="member" id="bpe-wordbpe-encode-dropout"><pre class="sig"><code>pub fn WordBpe::encode_dropout(Self, StringView, seed? : UInt64, dropout? : Double) -&gt; Array[Int32] raise @refused.Refused</code></pre><p>Deterministic *BPE-Dropout* encoding inside the merge loop. With <code>dropout &lt;= 0.0</code>, matches <code>encode(text)</code>.</p></div>
 <div class="member" id="bpe-wordbpe-encode-word"><pre class="sig"><code>pub fn WordBpe::encode_word(Self, StringView) -&gt; Array[Int32] raise @refused.Refused</code></pre><p>The tokens of one word, without cutting it first.</p></div>
 <div class="member" id="bpe-wordbpe-length"><pre class="sig"><code>pub fn WordBpe::length(Self) -&gt; Int32</code></pre><p>How many tokens the vocabulary has.</p></div>
-<div class="member" id="bpe-wordbpe-new"><pre class="sig"><code>pub fn WordBpe::new(vocab~ : Array[(String, Int32)], merges~ : Array[(String, String)], options? : WordOptions, decoding? : Decoding, normalizer? : @normalizer.Normalizer, split? : @split.Split) -&gt; Self raise @refused.Refused</code></pre><p>Builds a model from a vocabulary and the merges between its tokens.  <code>merges</code> are pairs of spellings in the order the trainer learned them; a merge whose sides are not both in the vocabulary is refused, because the result would be a rule that can never fire.</p></div>
-<div class="member" id="bpe-wordbpe-size"><pre class="sig"><code>pub fn WordBpe::size(Self) -&gt; Int32</code></pre><p>The tokens of <code>text</code>, cut by the pre-tokenizer the file named.</p></div>
+<div class="member" id="bpe-wordbpe-new"><pre class="sig"><code>pub fn WordBpe::new(vocab~ : Array[(String, Int32)], merges~ : Array[(String, String)], options? : WordOptions, decoding? : Decoding, normalizer? : @normalizer.Normalizer, split? : @split.Split) -&gt; Self raise @refused.Refused</code></pre><p>Builds a model from a vocabulary and the merges between its tokens.</p></div>
+<div class="member" id="bpe-wordbpe-size"><pre class="sig"><code>pub fn WordBpe::size(Self) -&gt; Int32</code></pre><p>How many tokens the vocabulary has.</p></div>
 <div class="member" id="bpe-wordbpe-token-bytes"><pre class="sig"><code>pub fn WordBpe::token_bytes(Self, Int32) -&gt; Bytes?</code></pre><p>The spelling of one token.</p></div>
 </article>
 <article id="bpe-wordoptions"><h3><span class="kind">struct</span> WordOptions</h3>
@@ -280,15 +335,111 @@ document.documentElement.dataset.theme=p;
   byte_fallback : Bool
   ignore_merges : Bool
 }</code></pre>
-<dl class="fields"><dt><code>byte_fallback</code></dt><dd><p> Whether a character the vocabulary lacks is spelled out as bytes.</p></dd><dt><code>ignore_merges</code></dt><dd><p> Whether a token chooses the whole word over the merges that would cut it.</p></dd><dt><code>unk_id</code></dt><dd><p> The id of the token that stands in for a character the vocabulary lacks.</p></dd></dl>
+<dl class="fields"><dt><code>byte_fallback</code></dt><dd><p>Whether a character the vocabulary lacks is spelled out as bytes.</p></dd><dt><code>ignore_merges</code></dt><dd><p>Whether a token chooses the whole word over the merges that would cut it.</p></dd><dt><code>unk_id</code></dt><dd><p>The id of the token that stands in for a character the vocabulary lacks.</p></dd></dl>
 </article>
 <h3 id="bpe-functions">Functions</h3>
-<div class="member" id="bpe-byte-alphabet"><pre class="sig"><code>pub fn byte_alphabet() -&gt; Array[Char]</code></pre><p>The alphabet the byte-level version of this model writes its vocabulary in: one character per byte, indexed by the byte.  The bytes that are printable in Latin-1 keep their own character and the rest are laid out over the code points above U+0100, so that a token never holds a control character or half of a character.</p></div>
+<div class="member" id="bpe-byte-alphabet"><pre class="sig"><code>pub fn byte_alphabet() -&gt; Array[Char]</code></pre><p>The byte-level GPT-2 alphabet mapping each byte to a printable character.</p></div>
+<div class="member" id="bpe-heal-prefix"><pre class="sig"><code>pub fn heal_prefix(Array[Int32], (Int32) -&gt; Bytes?, backtrack? : Int32) -&gt; HealedPrompt</code></pre><p>Backtrack up to <code>backtrack</code> trailing tokens from <code>ids</code>, collecting their decoded bytes into <code>tail_prefix</code>.</p></div>
 <h3 id="bpe-values">Values</h3>
-<div class="member" id="bpe-options"><pre class="sig"><code>pub let options : Options</code></pre><p>The settings a tokenizer starts with: the cache on, at 16384 words.</p></div>
-<div class="member" id="bpe-word-options"><pre class="sig"><code>pub let word_options : WordOptions</code></pre><p>The settings a word-level model starts with: no unknown id, no byte fallback, and merges taken even when a whole word is in the vocabulary.</p></div>
+<div class="member" id="bpe-options"><pre class="sig"><code>pub let options : Options</code></pre><p>Default ByteBpe options: cache on, bounded at 16384 words.</p></div>
+<div class="member" id="bpe-word-options"><pre class="sig"><code>pub let word_options : WordOptions</code></pre><p>Default word-level BPE options.</p></div>
 </section>
-<section id="normalizer-top"><h2>moontoken/normalizer</h2><p>The rule table a SentencePiece model carries, and the operations a tokenizer.json lists.</p>
+<section id="chat-top"><h2>moontoken/chat</h2><p>Pure Jinja2-subset chat template compiler and evaluator with tool calling, thinking tags, and major model presets.</p>
+<article id="chat-chatmsg"><h3><span class="kind">struct</span> ChatMsg</h3>
+<p>One conversation message passed to <code>ChatTemplate::render</code>.</p>
+<pre class="sig"><code>pub(all) struct ChatMsg {
+  role : String
+  content : String
+  tool_calls : Array[String]
+  tool_call_id : String
+  name : String
+  thinking : String
+}</code></pre>
+<div class="member" id="chat-chatmsg-new"><pre class="sig"><code>pub fn ChatMsg::new(String, String, tool_calls? : Array[String], tool_call_id? : String, name? : String, thinking? : String) -&gt; Self</code></pre><p>Construct a standard chat message with role and content.</p></div>
+<div class="member" id="chat-chatmsg-to-value"><pre class="sig"><code>pub fn ChatMsg::to_value(Self) -&gt; Value</code></pre><p>Convert a <code>ChatMsg</code> into a template <code>Dict</code> value.</p></div>
+</article>
+<article id="chat-chatoptions"><h3><span class="kind">struct</span> ChatOptions</h3>
+<p>Options controlling <code>ChatTemplate::render</code>.</p>
+<pre class="sig"><code>pub(all) struct ChatOptions {
+  add_generation_prompt : Bool
+  enable_thinking : Bool
+  tools : Array[String]
+  bos_token : String
+  eos_token : String
+}</code></pre>
+</article>
+<article id="chat-chattemplate"><h3><span class="kind">struct</span> ChatTemplate</h3>
+<p>Built-in chat template presets for major open-weight LLM families.</p>
+<pre class="sig"><code>pub struct ChatTemplate {
+  source : String
+  filters : Map[String, &amp;TemplateFilter]
+}</code></pre>
+<div class="member" id="chat-chattemplate-compile"><pre class="sig"><code>pub fn ChatTemplate::compile(String) -&gt; Self</code></pre><p>Compile a Jinja2-subset <code>chat_template</code> string into a reusable <code>ChatTemplate</code>.</p></div>
+<div class="member" id="chat-chattemplate-render"><pre class="sig"><code>pub fn ChatTemplate::render(Self, Array[ChatMsg], options? : ChatOptions) -&gt; String raise @refused.Refused</code></pre><p>Render a conversation with this template&#x27;s Jinja2-subset evaluator.</p></div>
+<div class="member" id="chat-chattemplate-source"><pre class="sig"><code>pub fn ChatTemplate::source(Self) -&gt; String</code></pre><p>Return the underlying template source string.</p></div>
+<div class="member" id="chat-chattemplate-with-filter"><pre class="sig"><code>pub fn ChatTemplate::with_filter(Self, &amp;TemplateFilter) -&gt; Self</code></pre><p>Register a custom <code>TemplateFilter</code> implementation on this template.</p></div>
+</article>
+<article id="chat-expr"><h3><span class="kind">enum</span> Expr</h3>
+<p>Template expression AST.</p>
+<pre class="sig"><code>pub(all) enum Expr {
+  Lit(Value)
+  Var(String)
+  Attr(Expr, String)
+  Index(Expr, Expr)
+  Unary(String, Expr)
+  Bin(String, Expr, Expr)
+  IsTest(Expr, String, Bool)
+  Filter(Expr, String, Array[Expr])
+  Call(String, Array[Expr])
+  ListLit(Array[Expr])
+}</code></pre>
+</article>
+<article id="chat-node"><h3><span class="kind">enum</span> Node</h3>
+<p>Template statement AST.</p>
+<pre class="sig"><code>pub(all) enum Node {
+  Text(String)
+  Output(Expr)
+  If(Array[(Expr, Array[Node])], Array[Node])
+  For(String, Expr, Array[Node])
+  Set(String, Expr)
+  Raise(Expr)
+}</code></pre>
+</article>
+<article id="chat-value"><h3><span class="kind">enum</span> Value</h3>
+<p>Runtime value inside the chat template evaluator.</p>
+<pre class="sig"><code>pub(all) enum Value {
+  Null
+  Bool(Bool)
+  Int(Int32)
+  Str(String)
+  List(Array[Value])
+  Dict(Map[String, Value])
+}</code></pre>
+<div class="member" id="chat-value-render"><pre class="sig"><code>pub fn Value::render(Self) -&gt; String</code></pre><p>Render a <code>Value</code> to output template text.</p></div>
+<div class="member" id="chat-value-to-json-str"><pre class="sig"><code>pub fn Value::to_json_str(Self) -&gt; String</code></pre><p>Serialize a <code>Value</code> as JSON text (used by the <code>tojson</code> filter).</p></div>
+<div class="member" id="chat-value-truthy"><pre class="sig"><code>pub fn Value::truthy(Self) -&gt; Bool</code></pre><p>Convert a <code>Value</code> to its truthiness in template <code>if</code> conditions.</p></div>
+</article>
+<article id="chat-templatefilter"><h3><span class="kind">trait</span> TemplateFilter</h3>
+<p>Open extension point for custom Jinja-style template filters.</p>
+<pre class="sig"><code>pub(open) trait TemplateFilter {
+  fn name(Self) -&gt; String
+  fn apply(Self, Value, Array[Value]) -&gt; Value raise @refused.Refused
+}</code></pre>
+<dl class="fields"><dt><code>apply</code></dt><dd><p>Transform the input value with optional string arguments.</p></dd><dt><code>name</code></dt><dd><p>Filter name as referenced after <code>|</code>.</p></dd></dl>
+</article>
+<h3 id="chat-functions">Functions</h3>
+<div class="member" id="chat-apply-chat-template"><pre class="sig"><code>pub fn apply_chat_template(String, Array[ChatMsg], options? : ChatOptions) -&gt; String raise @refused.Refused</code></pre><p>One-shot convenience helper: compile and render <code>template</code> on <code>messages</code>.</p></div>
+<div class="member" id="chat-chatml"><pre class="sig"><code>pub fn chatml() -&gt; ChatTemplate</code></pre><p>ChatML preset (<code>&lt;|im_start|&gt;role\ncontent&lt;|im_end|&gt;\n</code>).</p></div>
+<div class="member" id="chat-deepseek-r1"><pre class="sig"><code>pub fn deepseek_r1() -&gt; ChatTemplate</code></pre><p>DeepSeek-R1 chat template preset with <code>&lt;｜User｜&gt;</code> / <code>&lt;｜Assistant｜&gt;</code> and <code>&lt;think&gt;</code> tag.</p></div>
+<div class="member" id="chat-gemma"><pre class="sig"><code>pub fn gemma() -&gt; ChatTemplate</code></pre><p>Gemma chat template preset (<code>&lt;start_of_turn&gt;role\ncontent&lt;end_of_turn&gt;\n</code>).</p></div>
+<div class="member" id="chat-harmony"><pre class="sig"><code>pub fn harmony() -&gt; ChatTemplate</code></pre><p>Harmony chat template preset (<code>&lt;|start|&gt;role&lt;|message|&gt;content&lt;|end|&gt;</code>).</p></div>
+<div class="member" id="chat-llama3"><pre class="sig"><code>pub fn llama3() -&gt; ChatTemplate</code></pre><p>Llama-3.1/3.3 chat template preset with header tags and <code>&lt;|eot_id|&gt;</code>.</p></div>
+<div class="member" id="chat-mistral"><pre class="sig"><code>pub fn mistral() -&gt; ChatTemplate</code></pre><p>Mistral instruct chat template preset (<code>[INST] ... [/INST]</code>).</p></div>
+<div class="member" id="chat-qwen3"><pre class="sig"><code>pub fn qwen3() -&gt; ChatTemplate</code></pre><p>Qwen3 chat template preset supporting <code>enable_thinking</code> (<code>&lt;think&gt;\n...\n&lt;/think&gt;</code>) and multi-turn <code>tool_calls</code>.</p></div>
+<h3 id="chat-values">Values</h3>
+<div class="member" id="chat-default-options"><pre class="sig"><code>pub let default_options : ChatOptions</code></pre><p>Default chat rendering options.</p></div>
+</section>
+<section id="normalizer-top"><h2>moontoken/normalizer</h2><p>The rule table a SentencePiece model carries, Unicode normalization chains with StripAccents, and byte-offset alignment.</p>
 <article id="normalizer-mode"><h3><span class="kind">enum</span> Mode</h3>
 <p>Which of the three normalisations this is.</p>
 <pre class="sig"><code>pub enum Mode {
@@ -296,6 +447,17 @@ document.documentElement.dataset.theme=p;
   Rule
   Chain
 }</code></pre>
+</article>
+<article id="normalizer-normalignment"><h3><span class="kind">struct</span> NormAlignment</h3>
+<p>Byte-offset alignment table mapping each normalized UTF-8 byte position back to its source UTF-8 byte span <code>[src_start[i], src_end[i])</code>.</p>
+<pre class="sig"><code>pub struct NormAlignment {
+  src_start : Array[Int32]
+  src_end : Array[Int32]
+  src_len : Int32
+}</code></pre>
+<div class="member" id="normalizer-normalignment-identity"><pre class="sig"><code>pub fn NormAlignment::identity(Int32) -&gt; Self</code></pre><p>Build an identity alignment where every byte maps to itself.</p></div>
+<div class="member" id="normalizer-normalignment-map-span"><pre class="sig"><code>pub fn NormAlignment::map_span(Self, Int32, Int32) -&gt; (Int32, Int32)</code></pre><p>Map a normalized UTF-8 byte span <code>[norm_start, norm_end)</code> back to its enclosing original source UTF-8 byte span <code>(start, end)</code>.</p></div>
+<div class="member" id="normalizer-normalignment-source-len"><pre class="sig"><code>pub fn NormAlignment::source_len(Self) -&gt; Int32</code></pre><p>Return the source byte length covered by this alignment.</p></div>
 </article>
 <article id="normalizer-normalizer"><h3><span class="kind">struct</span> Normalizer</h3>
 <p>The normalisation applied before segmentation.  A model file carries its own rule table, which is why this is not just a list of operations: the table is a trie of a few thousand replacements, and applying it is what makes two spellings of one character segment alike.</p>
@@ -311,11 +473,12 @@ document.documentElement.dataset.theme=p;
   stages : Array[Stage]
 }</code></pre>
 <div class="member" id="normalizer-normalizer-apply"><pre class="sig"><code>pub fn Normalizer::apply(Self, StringView) -&gt; String raise @refused.Refused</code></pre><p>The text as it goes into segmentation.</p></div>
+<div class="member" id="normalizer-normalizer-apply-aligned"><pre class="sig"><code>pub fn Normalizer::apply_aligned(Self, StringView) -&gt; (String, NormAlignment) raise @refused.Refused</code></pre><p>Apply normalization and return both the normalized text and a byte-offset alignment mapping normalized UTF-8 bytes back to <code>text</code>.</p></div>
 <div class="member" id="normalizer-normalizer-chain"><pre class="sig"><code>pub fn Normalizer::chain(Array[Stage]) -&gt; Self</code></pre><p>A normalisation from a list of operations, applied in order.</p></div>
 <div class="member" id="normalizer-normalizer-identity"><pre class="sig"><code>pub fn Normalizer::identity() -&gt; Self</code></pre><p>A normalisation that changes nothing.</p></div>
-<div class="member" id="normalizer-normalizer-rule"><pre class="sig"><code>pub fn Normalizer::rule(spec~ : Spec, user_defined? : Array[Bytes], treat_whitespace_as_suffix? : Bool) -&gt; Self raise @refused.Refused</code></pre><p>The rule table of a model file.  <code>user_defined</code> are the symbols the caller reserved: the normaliser hands them through untouched, so that a piece spelled the way the caller wrote it stays findable.</p></div>
+<div class="member" id="normalizer-normalizer-rule"><pre class="sig"><code>pub fn Normalizer::rule(spec~ : Spec, user_defined? : Array[Bytes], treat_whitespace_as_suffix? : Bool) -&gt; Self raise @refused.Refused</code></pre><p>The rule table of a model file.</p></div>
 <div class="member" id="normalizer-normalizer-strips-every-leading-marker"><pre class="sig"><code>pub fn Normalizer::strips_every_leading_marker(Self) -&gt; Bool</code></pre><p>Whether every marker at the front comes off, not only the first.</p></div>
-<div class="member" id="normalizer-normalizer-strips-leading-marker"><pre class="sig"><code>pub fn Normalizer::strips_leading_marker(Self) -&gt; Bool</code></pre><p>Whether a word-break marker at the very front of the text stands for a space the text does not have, rather than one it does.  A model that adds a leading space puts a marker there on the way in, and taking it off again on the way out is what makes the round trip exact. A model that also drops runs of whitespace keeps taking them off until the text has a character in it, because everything it saw at the front was whitespace it meant to discard.</p></div>
+<div class="member" id="normalizer-normalizer-strips-leading-marker"><pre class="sig"><code>pub fn Normalizer::strips_leading_marker(Self) -&gt; Bool</code></pre><p>Whether a word-break marker at the very front of the text stands for a space the text does not have, rather than one it does.</p></div>
 </article>
 <article id="normalizer-spec"><h3><span class="kind">struct</span> Spec</h3>
 <p>The normalisation a model expects: the rule table it was trained with, and the three switches around whitespace.</p>
@@ -335,19 +498,20 @@ document.documentElement.dataset.theme=p;
   Nfkc
   Nfkd
   Lowercase
+  StripAccents
   Prepend(String)
   Pad(String)
   Replace(String, String)
   Trim
   EscapeSpace
 }</code></pre>
-<dl class="fields"><dt><code>EscapeSpace</code></dt><dd><p> Replace a space with U+2581, the marker pieces use for a word break.</p></dd><dt><code>Lowercase</code></dt><dd><p> Unicode lower case.</p></dd><dt><code>Nfc</code></dt><dd><p> Canonical composition.</p></dd><dt><code>Nfd</code></dt><dd><p> Canonical decomposition.</p></dd><dt><code>Nfkc</code></dt><dd><p> Compatibility composition.</p></dd><dt><code>Nfkd</code></dt><dd><p> Compatibility decomposition.</p></dd><dt><code>Pad</code></dt><dd><p> Put this text in front unless the text already starts with it, which is how a cut that keeps its word break stays honest about a text that has one already.</p></dd><dt><code>Prepend</code></dt><dd><p> Put this text in front.</p></dd><dt><code>Replace</code></dt><dd><p> Replace every occurrence of the first text with the second.</p></dd><dt><code>Trim</code></dt><dd><p> Drop whitespace from both ends.</p></dd></dl>
+<dl class="fields"><dt><code>EscapeSpace</code></dt><dd><p> Replace a space with U+2581, the marker pieces use for a word break.</p></dd><dt><code>Lowercase</code></dt><dd><p> Unicode lower case.</p></dd><dt><code>Nfc</code></dt><dd><p> Canonical composition.</p></dd><dt><code>Nfd</code></dt><dd><p> Canonical decomposition.</p></dd><dt><code>Nfkc</code></dt><dd><p> Compatibility composition.</p></dd><dt><code>Nfkd</code></dt><dd><p> Compatibility decomposition.</p></dd><dt><code>Pad</code></dt><dd><p> Put this text in front unless the text already starts with it, which is how a cut that keeps its word break stays honest about a text that has one already.</p></dd><dt><code>Prepend</code></dt><dd><p> Put this text in front.</p></dd><dt><code>Replace</code></dt><dd><p> Replace every occurrence of the first text with the second.</p></dd><dt><code>StripAccents</code></dt><dd><p> Strip Unicode nonspacing combining marks (<code>Mn</code>, accents/diacritics).</p></dd><dt><code>Trim</code></dt><dd><p> Drop whitespace from both ends.</p></dd></dl>
 </article>
 <h3 id="normalizer-functions">Functions</h3>
 <div class="member" id="normalizer-longest-reserved"><pre class="sig"><code>pub fn longest_reserved(Map[Int32, Array[Bytes]], Bytes, Int32) -&gt; Int32?</code></pre><p>The number of bytes of the longest reserved symbol that starts at <code>at</code>.</p></div>
 <div class="member" id="normalizer-user-index"><pre class="sig"><code>pub fn user_index(Array[Bytes]) -&gt; Map[Int32, Array[Bytes]]</code></pre><p>An index of the symbols a caller reserved, by their first byte, so that finding the one at a position costs a map lookup rather than a scan of the whole list.</p></div>
 </section>
-<section id="piece-top"><h2>moontoken/piece</h2><p>The SentencePiece model file: its pieces, both trainer types, and the trie it compiles to.</p>
+<section id="piece-top"><h2>moontoken/piece</h2><p>The SentencePiece model file: its pieces, Unigram Viterbi/FFBS, PieceBpe, and the trie it compiles to.</p>
 <article id="piece-kind"><h3><span class="kind">enum</span> Kind</h3>
 <p>What a piece is for.</p>
 <pre class="sig"><code>pub(all) enum Kind {
@@ -449,7 +613,7 @@ document.documentElement.dataset.theme=p;
 }</code></pre>
 </article>
 <article id="piece-unigram"><h3><span class="kind">struct</span> Unigram</h3>
-<p>A model that segments text by the most likely sequence of pieces.  Each piece carries the log probability the trainer measured for it, and the segmentation is the one whose pieces add up to the largest total. Text that no piece covers becomes the unknown piece, or, when the model can spell it out, one token per byte.</p>
+<p>A model that segments text by the most likely sequence of pieces.</p>
 <pre class="sig"><code>pub struct Unigram {
   pieces : Pieces
   normalizer : @normalizer.Normalizer
@@ -458,9 +622,11 @@ document.documentElement.dataset.theme=p;
 <div class="member" id="piece-unigram-decode"><pre class="sig"><code>pub fn Unigram::decode(Self, ArrayView[Int32]) -&gt; String raise @refused.Refused</code></pre><p>The text a list of tokens stands for.</p></div>
 <div class="member" id="piece-unigram-encode"><pre class="sig"><code>pub fn Unigram::encode(Self, StringView) -&gt; Array[Int32] raise @refused.Refused</code></pre><p>The tokens of <code>text</code>.</p></div>
 <div class="member" id="piece-unigram-length"><pre class="sig"><code>pub fn Unigram::length(Self) -&gt; Int32</code></pre><p>How many pieces the vocabulary has.</p></div>
-<div class="member" id="piece-unigram-new"><pre class="sig"><code>pub fn Unigram::new(pieces~ : Pieces, normalizer? : @normalizer.Normalizer) -&gt; Self</code></pre><p>Builds the model over a vocabulary.  Raises when the vocabulary has neither an unknown piece nor byte fallback, because text outside the vocabulary would then have no encoding at all.</p></div>
+<div class="member" id="piece-unigram-new"><pre class="sig"><code>pub fn Unigram::new(pieces~ : Pieces, normalizer? : @normalizer.Normalizer) -&gt; Self</code></pre><p>Builds the model over a vocabulary.</p></div>
 <div class="member" id="piece-unigram-pieces"><pre class="sig"><code>pub fn Unigram::pieces(Self) -&gt; Pieces</code></pre><p>The vocabulary.</p></div>
-<div class="member" id="piece-unigram-token-bytes"><pre class="sig"><code>pub fn Unigram::token_bytes(Self, Int32) -&gt; Bytes?</code></pre><p>The token a piece id stands for, for callers that want the spelling.</p></div>
+<div class="member" id="piece-unigram-sample-encode"><pre class="sig"><code>pub fn Unigram::sample_encode(Self, StringView, seed? : UInt64, alpha? : Double) -&gt; Array[Int32] raise @refused.Refused</code></pre><p>Forward-filtering backward-sampling (FFBS, Kudo 2018) over the Unigram lattice.  Higher inverse temperature <code>alpha</code> sharpens the distribution toward the optimal Viterbi segmentation.</p></div>
+<div class="member" id="piece-unigram-score-path"><pre class="sig"><code>pub fn Unigram::score_path(Self, Array[Span]) -&gt; Double</code></pre><p>Score a specific token sequence over normalized <code>bytes</code> using lattice log-probabilities.</p></div>
+<div class="member" id="piece-unigram-token-bytes"><pre class="sig"><code>pub fn Unigram::token_bytes(Self, Int32) -&gt; Bytes?</code></pre><p>The token a piece id stands for.</p></div>
 </article>
 <h3 id="piece-functions">Functions</h3>
 <div class="member" id="piece-byte-of-piece"><pre class="sig"><code>pub fn byte_of_piece(Bytes) -&gt; Int32?</code></pre><p>The byte a <code>&lt;0xNN&gt;</code> spelling stands for, when it is one.</p></div>
@@ -525,7 +691,7 @@ document.documentElement.dataset.theme=p;
 <div class="member" id="special-p50k-edit"><pre class="sig"><code>pub fn p50k_edit() -&gt; Table</code></pre><p>The special tokens of <code>p50k_edit</code>, the pair of <code>r50k_base</code> plus the three fill-in-the-middle markers.</p></div>
 <div class="member" id="special-r50k-base"><pre class="sig"><code>pub fn r50k_base() -&gt; Table</code></pre><p>The special token of <code>r50k_base</code> and <code>p50k_base</code>.</p></div>
 </section>
-<section id="split-top"><h2>moontoken/split</h2><p>The pre-tokenizers of the published encodings, written as scanners, and the split a caller can compose.</p>
+<section id="split-top"><h2>moontoken/split</h2><p>The pre-tokenizers of the published encodings, written as linear scanners, and the split a caller can compose.</p>
 <article id="split-digits"><h3><span class="kind">struct</span> Digits</h3>
 <p>Whether digits are cut one at a time or as a run.</p>
 <pre class="sig"><code>pub(all) struct Digits {
@@ -533,7 +699,7 @@ document.documentElement.dataset.theme=p;
 }</code></pre>
 </article>
 <article id="split-split"><h3><span class="kind">enum</span> Split</h3>
-<p>How text is cut into the words a model is applied to.  The three named rules are the published pre-tokenizers of the byte-level encodings: <code>r50k</code>/<code>p50k</code>/<code>gpt2</code>, <code>cl100k_base</code> and <code>o200k_base</code>. They are scanners here rather than regular expressions because the patterns lean on lookahead and possessive quantifiers, and because a tokenizer runs them once per word over the whole input.</p>
+<p>How text is cut into the words a model is applied to.  The named rules are the published pre-tokenizers of the byte-level encodings: <code>r50k</code>/<code>p50k</code>/<code>gpt2</code>, <code>cl100k_base</code>, <code>o200k_base</code>, <code>Llama3</code>, <code>Qwen2</code>/<code>Qwen3</code>, <code>DeepSeek</code> and <code>Gemma</code>. They are linear scanners rather than regular expressions because the patterns lean on lookahead and possessive quantifiers.</p>
 <pre class="sig"><code>pub(all) enum Split {
   Whole
   Gpt2
@@ -541,23 +707,90 @@ document.documentElement.dataset.theme=p;
   O200k
   Llama3
   Qwen2
+  Qwen3
   DeepSeek
+  Gemma
   Whitespace
   Metaspace
+  ByteLevel(Bool)
+  Punctuation
   Digits(Digits)
   Bert
   Sequence(Array[Split])
 }</code></pre>
-<dl class="fields"><dt><code>Bert</code></dt><dd><p> BERT pre-tokenizer: drops whitespace and isolates punctuation as single pieces.</p></dd><dt><code>Cl100k</code></dt><dd><p> <code>&#x27;(?i:[sdmt]|ll|ve|re)|[^\r\n\p{L}\p{N}]?+\p{L}++|\p{N}{1,3}+| ?[^\s\p{L}\p{N}]++[\r\n]*+|\s++$|\s*[\r\n]|\s+(?!\S)|\s</code></p></dd><dt><code>DeepSeek</code></dt><dd><p>DeepSeek pre-tokenizer: single-digit splitting isolating punctuation and CJK runs.</p></dd><dt><code>Digits</code></dt><dd><p> Digits on their own, either one by one or as runs.</p></dd><dt><code>Gpt2</code></dt><dd><p> <code>&#x27;(?:[sdmt]|ll|ve|re)| ?\p{L}++| ?\p{N}++| ?[^\s\p{L}\p{N}]++|\s++$|\s+(?!\S)|\s</code></p></dd><dt><code>Llama3</code></dt><dd><p>Llama-3 pre-tokenizer: case-insensitive contractions and 1–3 digit runs.</p></dd><dt><code>Metaspace</code></dt><dd><p> A word starts at every U+2581, the marker that whitespace becomes during normalisation. Text that arrived unescaped keeps its spaces inside words.</p></dd><dt><code>O200k</code></dt><dd><p> The <code>o200k_base</code> rule, which separates runs of capitals from runs of lower-case letters, so that <code>word</code> and <code>Word</code> are different words.</p></dd><dt><code>Qwen2</code></dt><dd><p>Qwen2 / Qwen2.5 / Qwen3 pre-tokenizer: single-digit splitting with contractions.</p></dd><dt><code>Sequence</code></dt><dd><p> The rules applied one after another.</p></dd><dt><code>Whitespace</code></dt><dd><p> Runs of non-whitespace; the whitespace between them is dropped.</p></dd><dt><code>Whole</code></dt><dd><p> The whole text is one word.</p></dd></dl>
-<div class="member" id="split-split-pieces"><pre class="sig"><code>pub fn Split::pieces(Self, StringView) -&gt; Array[StringView]</code></pre><p>The words of <code>text</code>, in order. Joining them gives back the text under every rule but <code>Whitespace</code>, which drops what it splits on.</p></div>
+<dl class="fields"><dt><code>Bert</code></dt><dd><p>BERT pre-tokenizer: drops whitespace and isolates punctuation as single pieces.</p></dd><dt><code>ByteLevel</code></dt><dd><p>Byte-level splitting with optional leading space flag.</p></dd><dt><code>Cl100k</code></dt><dd><p><code>&#x27;(?i:[sdmt]|ll|ve|re)|[^\r\n\p{L}\p{N}]?+\p{L}++|\p{N}{1,3}+| ?[^\s\p{L}\p{N}]++[\r\n]*+|\s++$|\s*[\r\n]|\s+(?!\S)|\s</code></p></dd><dt><code>DeepSeek</code></dt><dd><p>DeepSeek pre-tokenizer: single-digit splitting isolating punctuation and CJK runs.</p></dd><dt><code>Digits</code></dt><dd><p>Digits on their own, either one by one or as runs.</p></dd><dt><code>Gemma</code></dt><dd><p>Gemma pre-tokenizer: SentencePiece metaspace word-break splitting.</p></dd><dt><code>Gpt2</code></dt><dd><p><code>&#x27;(?:[sdmt]|ll|ve|re)| ?\p{L}++| ?\p{N}++| ?[^\s\p{L}\p{N}]++|\s++$|\s+(?!\S)|\s</code></p></dd><dt><code>Llama3</code></dt><dd><p>Llama-3 pre-tokenizer: case-insensitive contractions and 1-3 digit runs.</p></dd><dt><code>Metaspace</code></dt><dd><p>A word starts at every U+2581, the marker that whitespace becomes during normalization.</p></dd><dt><code>O200k</code></dt><dd><p>The <code>o200k_base</code> rule, separating runs of capitals from lower-case letters.</p></dd><dt><code>Punctuation</code></dt><dd><p>Isolate punctuation characters as standalone pieces.</p></dd><dt><code>Qwen2</code></dt><dd><p>Qwen2 / Qwen2.5 / Qwen3 pre-tokenizer: single-digit splitting with contractions.</p></dd><dt><code>Qwen3</code></dt><dd><p>Qwen3 alias matching single-digit splitting with contractions.</p></dd><dt><code>Sequence</code></dt><dd><p>The rules applied one after another.</p></dd><dt><code>Whitespace</code></dt><dd><p>Runs of non-whitespace; the whitespace between them is dropped.</p></dd><dt><code>Whole</code></dt><dd><p>The whole text is one word.</p></dd></dl>
+<div class="member" id="split-split-pieces"><pre class="sig"><code>pub fn Split::pieces(Self, StringView) -&gt; Array[StringView]</code></pre><p>The words of <code>text</code>, in order.</p></div>
+<div class="member" id="split-split-spans"><pre class="sig"><code>pub fn Split::spans(Self, StringView) -&gt; Array[(StringView, Int32, Int32)]</code></pre><p>The words of <code>text</code> paired with their exact UTF-16 offset span <code>[start, end)</code>.</p></div>
 </article>
 <h3 id="split-functions">Functions</h3>
 <div class="member" id="split-utf8-width-at"><pre class="sig"><code>pub fn utf8_width_at(Bytes, Int32) -&gt; Int32</code></pre><p>The width of the UTF-8 sequence that starts at <code>at</code>, or 0 when the bytes there are not one.</p></div>
 <h3 id="split-values">Values</h3>
-<div class="member" id="split-digits-individual"><pre class="sig"><code>pub let digits_individual : Digits</code></pre><p>Digits cut one at a time, which is what the GPT-2 family does and what makes a number cost one token per figure.</p></div>
+<div class="member" id="split-digits-individual"><pre class="sig"><code>pub let digits_individual : Digits</code></pre><p>Digits cut one at a time, which is what the GPT-2 family does.</p></div>
 <div class="member" id="split-digits-run"><pre class="sig"><code>pub let digits_run : Digits</code></pre><p>Digits kept in a run, so a number costs one token until it meets a merge.</p></div>
 </section>
-<section id="vocab-top"><h2>moontoken/vocab</h2><p>A rank table: from the base64 text a model publishes, from pairs, or empty and filled by hand.</p>
+<section id="train-top"><h2>moontoken/train</h2><p>Deterministic in-memory BPE, WordPiece, and Unigram EM vocabulary trainers.</p>
+<article id="train-bpetrainer"><h3><span class="kind">struct</span> BpeTrainer</h3>
+<p>Deterministic in-memory trainer for <code>WordBpe</code> vocabularies.</p>
+<pre class="sig"><code>pub struct BpeTrainer {
+  vocab_size : Int32
+  min_frequency : Int32
+  special_tokens : Array[String]
+  unk_token : String
+}</code></pre>
+<div class="member" id="train-bpetrainer-new"><pre class="sig"><code>pub fn BpeTrainer::new(vocab_size? : Int32, min_frequency? : Int32, special_tokens? : Array[String], unk_token? : String) -&gt; Self</code></pre><p>Create a <code>BpeTrainer</code> targeting <code>vocab_size</code> tokens.</p></div>
+<div class="member" id="train-bpetrainer-train"><pre class="sig"><code>pub fn BpeTrainer::train(Self, Array[StringView], split? : @split.Split) -&gt; @bpe.WordBpe raise @refused.Refused</code></pre><p>Train a <code>WordBpe</code> model on <code>corpus</code> using greedy most-frequent pair merging.</p></div>
+</article>
+<article id="train-unigramtrainer"><h3><span class="kind">struct</span> UnigramTrainer</h3>
+<p>Deterministic in-memory SentencePiece-style <code>Unigram</code> trainer using Expectation-Maximization (EM) log-probability estimation and iterative likelihood-loss pruning.</p>
+<pre class="sig"><code>pub struct UnigramTrainer {
+  vocab_size : Int32
+  shrinking_factor : Double
+  max_piece_length : Int32
+  unk_token : String
+  special_tokens : Array[String]
+}</code></pre>
+<div class="member" id="train-unigramtrainer-new"><pre class="sig"><code>pub fn UnigramTrainer::new(vocab_size? : Int32, shrinking_factor? : Double, max_piece_length? : Int32, unk_token? : String, special_tokens? : Array[String]) -&gt; Self</code></pre><p>Create a <code>UnigramTrainer</code> targeting <code>vocab_size</code> pieces.</p></div>
+<div class="member" id="train-unigramtrainer-train"><pre class="sig"><code>pub fn UnigramTrainer::train(Self, Array[StringView], em_iters? : Int32) -&gt; @piece.Unigram raise @refused.Refused</code></pre><p>Train a <code>Unigram</code> model over <code>corpus</code> via EM re-estimation and pruning.</p></div>
+</article>
+<article id="train-wordpiecetrainer"><h3><span class="kind">struct</span> WordPieceTrainer</h3>
+<p>Deterministic in-memory trainer for BERT-style <code>WordPiece</code> vocabularies.</p>
+<pre class="sig"><code>pub struct WordPieceTrainer {
+  vocab_size : Int32
+  min_frequency : Int32
+  continuing_subword_prefix : String
+  unk_token : String
+  special_tokens : Array[String]
+}</code></pre>
+<div class="member" id="train-wordpiecetrainer-new"><pre class="sig"><code>pub fn WordPieceTrainer::new(vocab_size? : Int32, min_frequency? : Int32, continuing_subword_prefix? : String, unk_token? : String, special_tokens? : Array[String]) -&gt; Self</code></pre><p>Create a <code>WordPieceTrainer</code> targeting <code>vocab_size</code> tokens.</p></div>
+<div class="member" id="train-wordpiecetrainer-train"><pre class="sig"><code>pub fn WordPieceTrainer::train(Self, Array[StringView], split? : @split.Split) -&gt; @wordpiece.WordPiece raise @refused.Refused</code></pre><p>Train a <code>WordPiece</code> model on <code>corpus</code>.</p></div>
+</article>
+</section>
+<section id="vocab-top"><h2>moontoken/vocab</h2><p>Rank tables, packed 64-bit TokenBitset masks, VocabTrie prefix trees, and adaptive FSM MaskCompiler.</p>
+<article id="vocab-adaptivetokenmask"><h3><span class="kind">struct</span> AdaptiveTokenMask</h3>
+<p>Precompiled adaptive token mask for one automaton state (XGrammar-style).  Splits the vocabulary into: - <code>accepted</code>: a packed <code>TokenBitset</code> of tokens whose byte sequence is fully accepted starting at this state with zero runtime traversal. - <code>residual</code>: a small list of <code>(token_id, next_state)</code> pairs for tokens that are valid prefixes or depend on dynamic post-state acceptance.</p>
+<pre class="sig"><code>pub struct AdaptiveTokenMask {
+  state : Int32
+  accepted : TokenBitset
+  residual : Array[(Int32, Int32)]
+}</code></pre>
+<div class="member" id="vocab-adaptivetokenmask-accepted"><pre class="sig"><code>pub fn AdaptiveTokenMask::accepted(Self) -&gt; TokenBitset</code></pre><p>Return the precomputed context-independent legal <code>TokenBitset</code>.</p></div>
+<div class="member" id="vocab-adaptivetokenmask-materialize"><pre class="sig"><code>pub fn AdaptiveTokenMask::materialize(Self, (Int32) -&gt; Bool) -&gt; TokenBitset</code></pre><p>Return a freshly allocated legal <code>TokenBitset</code> for this state.</p></div>
+<div class="member" id="vocab-adaptivetokenmask-materialize-into"><pre class="sig"><code>pub fn AdaptiveTokenMask::materialize_into(Self, TokenBitset, (Int32) -&gt; Bool) -&gt; Unit</code></pre><p>Write the complete legal token mask for this state into <code>out</code>, filtering residual tokens with <code>is_allowed(next_state)</code>.</p></div>
+<div class="member" id="vocab-adaptivetokenmask-residual"><pre class="sig"><code>pub fn AdaptiveTokenMask::residual(Self) -&gt; Array[(Int32, Int32)]</code></pre><p>Return the residual <code>(token_id, next_state)</code> list requiring dynamic checks.</p></div>
+<div class="member" id="vocab-adaptivetokenmask-state"><pre class="sig"><code>pub fn AdaptiveTokenMask::state(Self) -&gt; Int32</code></pre><p>Return the automaton state this mask was compiled for.</p></div>
+</article>
+<article id="vocab-maskcompiler"><h3><span class="kind">struct</span> MaskCompiler</h3>
+<p>Offline adaptive vocabulary bitset compiler over a <code>VocabTrie</code>.  Given a byte-level finite state machine transition closure <code>next_byte(state, byte) -&gt; Int32?</code>, <code>MaskCompiler</code> compiles each state once into an <code>AdaptiveTokenMask</code> so runtime generation only performs O(1) bitset OR operations instead of rescanning the full vocabulary.</p>
+<pre class="sig"><code>pub struct MaskCompiler {
+  trie : VocabTrie
+  masks : Map[Int32, AdaptiveTokenMask]
+}</code></pre>
+<div class="member" id="vocab-maskcompiler-cached-states"><pre class="sig"><code>pub fn MaskCompiler::cached_states(Self) -&gt; Int32</code></pre><p>Return the number of automaton states currently cached.</p></div>
+<div class="member" id="vocab-maskcompiler-clear-cache"><pre class="sig"><code>pub fn MaskCompiler::clear_cache(Self) -&gt; Unit</code></pre><p>Clear all cached compiled state masks.</p></div>
+<div class="member" id="vocab-maskcompiler-compile-mask"><pre class="sig"><code>pub fn MaskCompiler::compile_mask(Self, Int32, (Int32, Byte) -&gt; Int32?) -&gt; TokenBitset</code></pre><p>Directly compute the exact legal <code>TokenBitset</code> for <code>state</code> without caching.</p></div>
+<div class="member" id="vocab-maskcompiler-compile-state"><pre class="sig"><code>pub fn MaskCompiler::compile_state(Self, Int32, (Int32, Byte) -&gt; Int32?, dynamic_state? : (Int32) -&gt; Bool) -&gt; AdaptiveTokenMask</code></pre><p>Compile (or fetch from cache) the <code>AdaptiveTokenMask</code> for <code>state</code> under <code>next_byte</code>.  Tokens with empty byte spellings are skipped. A token <code>t</code> is placed into <code>accepted</code> when every byte of <code>t</code> has a defined transition from <code>state</code> leading to a destination state. If <code>dynamic_state</code> is supplied and returns <code>true</code> for a destination state, the token is also recorded in <code>residual</code> so pushdown/context-dependent acceptance can be resolved at decode time.</p></div>
+<div class="member" id="vocab-maskcompiler-new"><pre class="sig"><code>pub fn MaskCompiler::new(VocabTrie) -&gt; Self</code></pre><p>Create a <code>MaskCompiler</code> backed by <code>trie</code>.</p></div>
+</article>
 <article id="vocab-ranks"><h3><span class="kind">struct</span> Ranks</h3>
 <p>The mergeable ranks of a byte-level encoding: byte sequences and the order in which the trainer picked them.  A rank doubles as the token id, which is how the published encodings are numbered, and the reason a table loaded here needs no second index.</p>
 <pre class="sig"><code>pub struct Ranks {
@@ -572,18 +805,38 @@ document.documentElement.dataset.theme=p;
 <div class="member" id="vocab-ranks-missing-bytes"><pre class="sig"><code>pub fn Ranks::missing_bytes(Self) -&gt; Array[Int32]</code></pre><p>The bytes that have no token of their own.  A byte-level encoding is total over byte strings only when every byte is in the table; without this check an encoding built from a partial table would fail in the middle of a word instead of at the door.</p></div>
 <div class="member" id="vocab-ranks-token"><pre class="sig"><code>pub fn Ranks::token(Self, Int32) -&gt; Bytes?</code></pre><p>The token of a rank.</p></div>
 </article>
+<article id="vocab-tokenbitset"><h3><span class="kind">struct</span> TokenBitset</h3>
+<p>Compact 64-bit word-packed bitset over token IDs <code>[0, vocab_size)</code>.  Bitwise union, intersection, and clear operate 64 tokens per word with zero heap allocations after construction.</p>
+<pre class="sig"><code>pub struct TokenBitset {
+  words : FixedArray[UInt64]
+  vocab_size : Int32
+}</code></pre>
+<div class="member" id="vocab-tokenbitset-and-inplace"><pre class="sig"><code>pub fn TokenBitset::and_inplace(Self, Self) -&gt; Unit</code></pre><p>Compute <code>self = self &amp; other</code> in place over the shared word prefix.</p></div>
+<div class="member" id="vocab-tokenbitset-clear"><pre class="sig"><code>pub fn TokenBitset::clear(Self) -&gt; Unit</code></pre><p>Clear all bits in place with zero allocations.</p></div>
+<div class="member" id="vocab-tokenbitset-copy"><pre class="sig"><code>pub fn TokenBitset::copy(Self) -&gt; Self</code></pre><p>Return a deep copy of this bitset.</p></div>
+<div class="member" id="vocab-tokenbitset-length"><pre class="sig"><code>pub fn TokenBitset::length(Self) -&gt; Int32</code></pre><p>Return the number of token slots this bitset covers.</p></div>
+<div class="member" id="vocab-tokenbitset-new"><pre class="sig"><code>pub fn TokenBitset::new(Int32) -&gt; Self</code></pre><p>Allocate an empty <code>TokenBitset</code> covering <code>vocab_size</code> token IDs.</p></div>
+<div class="member" id="vocab-tokenbitset-or-inplace"><pre class="sig"><code>pub fn TokenBitset::or_inplace(Self, Self) -&gt; Unit</code></pre><p>Compute <code>self = self | other</code> in place over the shared word prefix.</p></div>
+<div class="member" id="vocab-tokenbitset-popcount"><pre class="sig"><code>pub fn TokenBitset::popcount(Self) -&gt; Int32</code></pre><p>Count how many bits are set across the entire bitset.</p></div>
+<div class="member" id="vocab-tokenbitset-set"><pre class="sig"><code>pub fn TokenBitset::set(Self, Int32) -&gt; Unit</code></pre><p>Set token <code>id</code> to allowed. Out-of-range IDs are ignored.</p></div>
+<div class="member" id="vocab-tokenbitset-test-bit"><pre class="sig"><code>pub fn TokenBitset::test_bit(Self, Int32) -&gt; Bool</code></pre><p>Test whether token <code>id</code> is allowed.</p></div>
+<div class="member" id="vocab-tokenbitset-word-count"><pre class="sig"><code>pub fn TokenBitset::word_count(Self) -&gt; Int32</code></pre><p>Return the number of 64-bit words backing this bitset.</p></div>
+</article>
 <article id="vocab-vocabtrie"><h3><span class="kind">struct</span> VocabTrie</h3>
-<p>Compact byte-level prefix trie indexing a vocabulary for fast constrained-decoding token masks.</p>
+<p>Flat byte-level prefix trie indexing a vocabulary for fast constrained-decoding token masks.</p>
 <pre class="sig"><code>pub struct VocabTrie {
   children : Array[Map[Byte, Int32]]
   tokens_at : Array[Array[Int32]]
   vocab_size : Int32
+  token_bytes_table : Array[Bytes]
 }</code></pre>
+<div class="member" id="vocab-vocabtrie-allowed-bitset"><pre class="sig"><code>pub fn VocabTrie::allowed_bitset(Self, Array[Byte]) -&gt; TokenBitset</code></pre><p>Populate a packed <code>TokenBitset</code> marking every token whose first byte is in <code>allowed_first_bytes</code>.</p></div>
 <div class="member" id="vocab-vocabtrie-allowed-prefix-mask"><pre class="sig"><code>pub fn VocabTrie::allowed_prefix_mask(Self, Array[Byte]) -&gt; Array[Bool]</code></pre><p>Populate a boolean mask marking every token whose first byte is in <code>allowed_first_bytes</code>.</p></div>
 <div class="member" id="vocab-vocabtrie-exact"><pre class="sig"><code>pub fn VocabTrie::exact(Self, BytesView) -&gt; Array[Int32]</code></pre><p>Return the token IDs whose byte spelling exactly matches <code>prefix</code>.</p></div>
 <div class="member" id="vocab-vocabtrie-from-entries"><pre class="sig"><code>pub fn VocabTrie::from_entries(Array[(Int32, Bytes)], vocab_size~ : Int32) -&gt; Self</code></pre><p>Build a <code>VocabTrie</code> from <code>(token_id, byte_sequence)</code> pairs.</p></div>
 <div class="member" id="vocab-vocabtrie-node-count"><pre class="sig"><code>pub fn VocabTrie::node_count(Self) -&gt; Int32</code></pre><p>Return the number of trie nodes allocated.</p></div>
 <div class="member" id="vocab-vocabtrie-prefix-walk"><pre class="sig"><code>pub fn VocabTrie::prefix_walk(Self, BytesView, (Int32) -&gt; Unit) -&gt; Unit</code></pre><p>Walk the trie along <code>prefix</code> and invoke <code>visit</code> with every token ID matching <code>prefix</code> or extending it.</p></div>
+<div class="member" id="vocab-vocabtrie-reference-fsm-mask"><pre class="sig"><code>pub fn VocabTrie::reference_fsm_mask(Self, Int32, (Int32, Byte) -&gt; Int32?) -&gt; TokenBitset</code></pre><p>Brute-force reference mask computation that tests every token independently against <code>next_byte</code>. Used for differential verification against <code>MaskCompiler::compile_mask</code>.</p></div>
 </article>
 </section>
     </div>

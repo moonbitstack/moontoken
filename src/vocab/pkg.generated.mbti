@@ -10,6 +10,27 @@ import {
 // Errors
 
 // Types and methods
+pub struct AdaptiveTokenMask {
+  state : Int32
+  accepted : TokenBitset
+  residual : Array[(Int32, Int32)]
+}
+pub fn AdaptiveTokenMask::accepted(Self) -> TokenBitset
+pub fn AdaptiveTokenMask::materialize(Self, (Int32) -> Bool) -> TokenBitset
+pub fn AdaptiveTokenMask::materialize_into(Self, TokenBitset, (Int32) -> Bool) -> Unit
+pub fn AdaptiveTokenMask::residual(Self) -> Array[(Int32, Int32)]
+pub fn AdaptiveTokenMask::state(Self) -> Int32
+
+pub struct MaskCompiler {
+  trie : VocabTrie
+  masks : Map[Int32, AdaptiveTokenMask]
+}
+pub fn MaskCompiler::cached_states(Self) -> Int32
+pub fn MaskCompiler::clear_cache(Self) -> Unit
+pub fn MaskCompiler::compile_mask(Self, Int32, (Int32, Byte) -> Int32?) -> TokenBitset
+pub fn MaskCompiler::compile_state(Self, Int32, (Int32, Byte) -> Int32?, dynamic_state? : (Int32) -> Bool) -> AdaptiveTokenMask
+pub fn MaskCompiler::new(VocabTrie) -> Self
+
 pub struct Ranks {
   encoder : Map[Bytes, Int32]
   decoder : Map[Int32, Bytes]
@@ -22,16 +43,36 @@ pub fn Ranks::length(Self) -> Int32
 pub fn Ranks::missing_bytes(Self) -> Array[Int32]
 pub fn Ranks::token(Self, Int32) -> Bytes?
 
+pub struct TokenBitset {
+  words : FixedArray[UInt64]
+  vocab_size : Int32
+}
+pub fn TokenBitset::and_inplace(Self, Self) -> Unit
+pub fn TokenBitset::clear(Self) -> Unit
+pub fn TokenBitset::copy(Self) -> Self
+pub fn TokenBitset::equal(Self, Self) -> Bool
+pub fn TokenBitset::length(Self) -> Int32
+pub fn TokenBitset::new(Int32) -> Self
+pub fn TokenBitset::or_inplace(Self, Self) -> Unit
+pub fn TokenBitset::popcount(Self) -> Int32
+pub fn TokenBitset::set(Self, Int32) -> Unit
+#alias("_[_]")
+pub fn TokenBitset::test_bit(Self, Int32) -> Bool
+pub fn TokenBitset::word_count(Self) -> Int32
+
 pub struct VocabTrie {
   children : Array[Map[Byte, Int32]]
   tokens_at : Array[Array[Int32]]
   vocab_size : Int32
+  token_bytes_table : Array[Bytes]
 }
+pub fn VocabTrie::allowed_bitset(Self, Array[Byte]) -> TokenBitset
 pub fn VocabTrie::allowed_prefix_mask(Self, Array[Byte]) -> Array[Bool]
 pub fn VocabTrie::exact(Self, BytesView) -> Array[Int32]
 pub fn VocabTrie::from_entries(Array[(Int32, Bytes)], vocab_size~ : Int32) -> Self
 pub fn VocabTrie::node_count(Self) -> Int32
 pub fn VocabTrie::prefix_walk(Self, BytesView, (Int32) -> Unit) -> Unit
+pub fn VocabTrie::reference_fsm_mask(Self, Int32, (Int32, Byte) -> Int32?) -> TokenBitset
 
 // Type aliases
 

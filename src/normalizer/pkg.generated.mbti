@@ -19,6 +19,15 @@ pub enum Mode {
   Chain
 }
 
+pub struct NormAlignment {
+  src_start : Array[Int32]
+  src_end : Array[Int32]
+  src_len : Int32
+}
+pub fn NormAlignment::identity(Int32) -> Self
+pub fn NormAlignment::map_span(Self, Int32, Int32) -> (Int32, Int32)
+pub fn NormAlignment::source_len(Self) -> Int32
+
 pub struct Normalizer {
   mode : Mode
   add_dummy_prefix : Bool
@@ -31,6 +40,7 @@ pub struct Normalizer {
   stages : Array[Stage]
 }
 pub fn Normalizer::apply(Self, StringView) -> String raise @refused.Refused
+pub fn Normalizer::apply_aligned(Self, StringView) -> (String, NormAlignment) raise @refused.Refused
 pub fn Normalizer::chain(Array[Stage]) -> Self
 pub fn Normalizer::identity() -> Self
 pub fn Normalizer::rule(spec~ : Spec, user_defined? : Array[Bytes], treat_whitespace_as_suffix? : Bool) -> Self raise @refused.Refused
@@ -51,6 +61,7 @@ pub(all) enum Stage {
   Nfkc
   Nfkd
   Lowercase
+  StripAccents
   Prepend(String)
   Pad(String)
   Replace(String, String)

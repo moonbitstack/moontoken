@@ -1,0 +1,102 @@
+// Generated file, DON'T EDIT IT
+package "moonbitstack/moontoken/chat"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitstack/moontoken/refused",
+}
+
+// Values
+pub fn apply_chat_template(String, Array[ChatMsg], options? : ChatOptions) -> String raise @refused.Refused
+
+pub fn chatml() -> ChatTemplate
+
+pub fn deepseek_r1() -> ChatTemplate
+
+pub let default_options : ChatOptions
+
+pub fn gemma() -> ChatTemplate
+
+pub fn harmony() -> ChatTemplate
+
+pub fn llama3() -> ChatTemplate
+
+pub fn mistral() -> ChatTemplate
+
+pub fn qwen3() -> ChatTemplate
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct ChatMsg {
+  role : String
+  content : String
+  tool_calls : Array[String]
+  tool_call_id : String
+  name : String
+  thinking : String
+}
+pub fn ChatMsg::new(String, String, tool_calls? : Array[String], tool_call_id? : String, name? : String, thinking? : String) -> Self
+pub fn ChatMsg::to_value(Self) -> Value
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ChatOptions {
+  add_generation_prompt : Bool
+  enable_thinking : Bool
+  tools : Array[String]
+  bos_token : String
+  eos_token : String
+}
+
+pub struct ChatTemplate {
+  source : String
+  filters : Map[String, &TemplateFilter]
+}
+pub fn ChatTemplate::compile(String) -> Self
+pub fn ChatTemplate::render(Self, Array[ChatMsg], options? : ChatOptions) -> String raise @refused.Refused
+pub fn ChatTemplate::source(Self) -> String
+pub fn ChatTemplate::with_filter(Self, &TemplateFilter) -> Self
+
+pub(all) enum Expr {
+  Lit(Value)
+  Var(String)
+  Attr(Expr, String)
+  Index(Expr, Expr)
+  Unary(String, Expr)
+  Bin(String, Expr, Expr)
+  IsTest(Expr, String, Bool)
+  Filter(Expr, String, Array[Expr])
+  Call(String, Array[Expr])
+  ListLit(Array[Expr])
+}
+
+pub(all) enum Node {
+  Text(String)
+  Output(Expr)
+  If(Array[(Expr, Array[Node])], Array[Node])
+  For(String, Expr, Array[Node])
+  Set(String, Expr)
+  Raise(Expr)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Value {
+  Null
+  Bool(Bool)
+  Int(Int32)
+  Str(String)
+  List(Array[Value])
+  Dict(Map[String, Value])
+}
+pub fn Value::render(Self) -> String
+pub fn Value::to_json_str(Self) -> String
+pub fn Value::truthy(Self) -> Bool
+
+// Type aliases
+
+// Traits
+pub(open) trait TemplateFilter {
+  fn name(Self) -> String
+  fn apply(Self, Value, Array[Value]) -> Value raise @refused.Refused
+}
