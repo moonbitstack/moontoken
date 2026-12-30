@@ -7,8 +7,8 @@ test "of_gguf_meta dispatches bert, unigram, and refuses unknown model kind" {
     tokens=["[UNK]", "[CLS]", "[SEP]", "hello", "world"],
     unk_id=0,
     model_kind="bert",
-    bos=Some(1),
-    eos=Some(2),
+    bos=1,
+    eos=2,
   )
   assert_eq(bert_tok.encode("hello world"), [3, 4])
   let uni_tok = Tokenizer::of_gguf_meta(

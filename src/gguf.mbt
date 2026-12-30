@@ -26,8 +26,8 @@ pub fn Tokenizer::of_gguf_meta(
   unk_id~ : Int32 = 0,
   byte_fallback~ : Bool = true,
   model_kind~ : String = "llama",
-  bos~ : Int32? = None,
-  eos~ : Int32? = None,
+  bos? : Int32,
+  eos? : Int32,
   merges~ : Array[String] = [],
   pre~ : String = "",
 ) -> Tokenizer raise Refused {

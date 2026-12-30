@@ -110,7 +110,7 @@ pub fn Value::render(self : Value) -> String {
           buf.write_string(", ")
         }
         first = false
-        buf.write_string(Json::string(k).stringify())
+        buf.write_string(@moonjson.dumps(Json::string(k)))
         buf.write_string(": ")
         buf.write_string(v.to_json_str())
       }
@@ -127,7 +127,7 @@ pub fn Value::to_json_str(self : Value) -> String {
     Null => "null"
     Bool(b) => if b { "true" } else { "false" }
     Int(n) => n.to_string()
-    Str(s) => Json::string(s).stringify()
+    Str(s) => @moonjson.dumps(Json::string(s))
     List(_) | Dict(_) => self.render()
   }
 }
